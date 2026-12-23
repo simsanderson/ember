@@ -40,6 +40,30 @@ final class Commands {
         return hour < 24 ? new int[] {hour, minute} : null;
     }
 
+    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){1,4}");
+    private static final Pattern SITE = Pattern.compile("(?:https?://)?((?:[a-z0-9-]{1,63}\\.){1,4}(?:com|org|net|io|app|dev|co|uk|de|fr|es|it|nl|ca|au|nz|in|jp|edu|gov|me|tv|ai|xyz|info|us|eu|ch|se|no|fi|dk|be|at|pl|br|mx)(?:/[^\\s]*)?)");
+    private static final Pattern PLACE = Pattern.compile("(?:maps?|near|nearby|directions? to|navigate to)\\s+(\\S.{1,60})");
+
+    /** The address if the typed text is an email address, else null. */
+    static String email(String typed) {
+        String t = typed.trim();
+        return EMAIL.matcher(t).matches() ? t : null;
+    }
+
+    /** A web address to open for typed text such as example.com or https://example.org/page, else null. */
+    static String site(String typed) {
+        String t = typed.trim();
+        Matcher m = SITE.matcher(t.toLowerCase(Locale.ROOT));
+        if (t.contains("@") || !m.matches()) return null;
+        return (t.toLowerCase(Locale.ROOT).startsWith("http") ? "" : "https://") + t;
+    }
+
+    /** What to look for on a map from "map coffee" or "directions to the station", else null. */
+    static String place(String typed) {
+        Matcher m = PLACE.matcher(typed.trim().toLowerCase(Locale.ROOT));
+        return m.matches() ? m.group(1).trim() : null;
+    }
+
     /** The number to ring, or null if this doesn't look like one. */
     static String phone(String typed) {
         String t = typed.trim();

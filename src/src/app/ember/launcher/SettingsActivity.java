@@ -441,6 +441,8 @@ public final class SettingsActivity extends Activity {
         toggle("Live calendar and clock icons", "The calendar shows today's date and the clock shows the time", "liveIcons", true);
         cycle("Folder cover", "folderCover", 0, FolderIcon.COVERS, new int[] {0, 1, 2, 3});
         cycle("Folders open as", "folderOpen", 0, new String[] {"A card by the icon", "The whole screen"}, new int[] {0, 1});
+        cycle("Dock style", "dockStyle", 0, new String[] {"Frosted glass", "No background", "Solid"}, new int[] {0, 1, 2});
+        cycle("Dock corners", "dockCorners", 2, new String[] {"Square", "Soft", "Round"}, new int[] {0, 1, 2});
         cycle("Dock", "dockMode", 0, new String[] {"Always there", "Hidden until I swipe up from the bottom", "A taskbar when unfolded"}, new int[] {0, 1, 2});
         cycle("Haptic feedback", "haptics", 1, new String[] {"Off", "Light", "Strong"}, new int[] {0, 1, 2});
         cycle("Icon bounce", "bounce", 1, new String[] {"None", "Soft", "Springy"}, new int[] {0, 1, 2});
@@ -731,6 +733,7 @@ public final class SettingsActivity extends Activity {
         toggle("Apps", null, "searchApps", true);
         toggle("Phone settings", "Wi-Fi, Bluetooth, display and so on", "searchSettings", true);
         permission("Calendar events", "Finds event titles in the next three months. Read on this phone only", "searchEvents", android.Manifest.permission.READ_CALENDAR);
+        toggle("App shortcuts", "Things apps offer, such as Compose or New event, found by the words you type", "searchShortcuts", true);
         toggle("Wikipedia answers", "A short summary under your search. Sends the words you type to wikipedia.org", "wiki", false);
         permission("Contacts", "Read on this phone only", "contacts", android.Manifest.permission.READ_CONTACTS);
         filesRow();

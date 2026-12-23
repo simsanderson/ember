@@ -200,7 +200,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
         dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER);
-        dock.setBackground(new Frost(dock, 32, 0x24FFFFFF));
+        dockStyle();
         dock.setPadding(Ui.dp(this, 6), Ui.dp(this, Ui.by(6, 8, 10)), Ui.dp(this, 6), Ui.dp(this, Ui.by(6, 8, 10)));
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, -2);
         dp.setMargins(Ui.side(this, 12), Ui.dp(this, 2), Ui.side(this, 12), Ui.dp(this, 10));
@@ -1948,9 +1948,19 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         return p;
     }
 
+    /** The dock's own look: frosted glass, no background or a solid bar, with square, soft or round corners. */
+    private void dockStyle() {
+        int style = repo.prefs.getInt("dockStyle", 0), corners = repo.prefs.getInt("dockCorners", 2);
+        float r = corners == 0 ? 8 : corners == 1 ? 20 : 32;
+        if (style == 1) dock.setBackground(null);
+        else if (style == 2) dock.setBackground(Ui.round(this, 0xF2000000 | (Ui.pSurface() & 0xFFFFFF), r));
+        else dock.setBackground(new Frost(dock, r, 0x24FFFFFF));
+    }
+
     /** Puts the dock where the chosen dock style wants it. */
     private void dockLayout() {
         if (dock == null || content == null) return;
+        dockStyle();
         boolean float1 = dockFloat();
         if (dockUp && float1) return;
         dockUp = false;

@@ -220,6 +220,10 @@ public class CoreTest {
                 && GitUpdate.validRepo("simsanderson/ember") && !GitUpdate.validRepo("a/b/c") && !GitUpdate.validRepo("../x") && !GitUpdate.validRepo("a b/c")
                 && GitUpdate.hashIn("ABCDEF" + "0".repeat(58) + "  ember.apk").equals("abcdef" + "0".repeat(58)) && GitUpdate.hashIn("short").isEmpty()
                 && GitUpdate.latestUrl("o/r").equals("https://api.github.com/repos/o/r/releases/latest"), "github updates are checked strictly");
+        check("a.b@c.com".equals(Commands.email(" a.b@c.com ")) && Commands.email("hello@") == null && Commands.email("a@b") == null && Commands.email("two words@x.com") == null
+                && "https://example.com".equals(Commands.site("example.com")) && "https://a.b.co.uk/p?x=1".equals(Commands.site("a.b.co.uk/p?x=1")) && "https://example.org".equals(Commands.site("https://example.org"))
+                && Commands.site("file.txt") == null && Commands.site("hello world.com") == null && Commands.site("me@example.com") == null && Commands.site("3.14") == null
+                && "coffee".equals(Commands.place("map coffee")) && "the station".equals(Commands.place("directions to the station")) && Commands.place("map") == null && Commands.place("mapping out") == null, "email, website and map in search");
         check(Hands.kind("com.google.android.calendar") == Hands.CALENDAR && Hands.kind("com.sec.android.app.clockpackage") == Hands.CLOCK && Hands.kind("com.example.notes") == Hands.NONE
                 && Hands.kind(null) == Hands.NONE && Hands.hour(3, 0) == 90f && Hands.hour(12, 30) == 15f && Hands.minute(15, 0) == 90f && Hands.minute(0, 30) == 3f, "live icons");
         check(Goal.nextStreak("", "2026-12-23", 0) == 1 && Goal.nextStreak("2026-12-22", "2026-12-23", 4) == 5 && Goal.nextStreak("2026-12-23", "2026-12-23", 4) == 4

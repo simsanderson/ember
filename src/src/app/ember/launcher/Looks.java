@@ -18,7 +18,7 @@ final class Looks {
     static final String[] KEYS = {"accentChoice", "iconTint", "iconShape", "monoIcons", "emberIcons", "clockStyle", "clockFormat", "labelSize",
         "density", "iconSize", "textSize", "reduceMotion", "headerStyle", "headerBackdrop", "homeStyle", "dockShow", "dailyLine",
         "bg", "sources", "repo", "quietOn", "focusWhen", "focusApps", "pauseApps", "pageFx", "bounce", "labelFont", "theme", "haptics",
-        "folderCover", "folderOpen", "liveIcons", "packTile", "packClip", "arrive", "screensOff"};
+        "folderCover", "folderOpen", "liveIcons", "packTile", "packClip", "arrive", "screensOff", "dockStyle", "dockCorners"};
 
     static List<String> names(SharedPreferences p) {
         List<String> out = new ArrayList<String>();

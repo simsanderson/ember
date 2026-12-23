@@ -32,6 +32,8 @@ final class Assist {
         {"folderOpen", "i", "0", "1", "Folders open as", "A card,The whole screen"},
         {"dockMode", "i", "0", "2", "Dock", "Always there,Hidden until a swipe up from the bottom,A taskbar when unfolded"},
         {"dockMax", "i", "3", "6", "Most dock icons", "3,4,5,6"},
+        {"dockStyle", "i", "0", "2", "Dock style", "Frosted glass,No background,Solid"},
+        {"dockCorners", "i", "0", "2", "Dock corners", "Square,Soft,Round"},
         {"wallBlur", "i", "0", "3", "Blur the picture", "Off,Soft,Medium,Strong"},
         {"wallTone", "i", "0", "3", "Picture tone", "Any,Dark only,Light only,Dark at night"},
         {"focusWhen", "i", "0", "6", "Focus mode", "Off,On,Sundays,Mon to Fri,Weekends,Mornings,Evenings"},

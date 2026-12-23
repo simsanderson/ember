@@ -671,13 +671,15 @@ final class DrawerView extends LinearLayout {
         final boolean wantFiles = repo.prefs.getBoolean("files", false) && FileSearch.allowed(c);
         final boolean wantEvents = repo.prefs.getBoolean("searchEvents", false) && Agenda.allowed(c);
         final boolean wantWiki = repo.prefs.getBoolean("wiki", false) && number == null && answer == null && q.length() >= 3;
-        if (q.length() < 2 || (!contacts && !wantFiles && !wantEvents && !wantWiki)) return;
-        final LinearLayout peopleGroup = people, fileGroup = files, eventGroup = group(), wikiGroup = group();
+        final boolean wantShortcuts = repo.prefs.getBoolean("searchShortcuts", true) && q.length() >= 3;
+        if (q.length() < 2 || (!contacts && !wantFiles && !wantEvents && !wantWiki && !wantShortcuts)) return;
+        final LinearLayout peopleGroup = people, fileGroup = files, eventGroup = group(), wikiGroup = group(), shortGroup = group();
         new Thread(new Runnable() {
             public void run() {
                 final List<String[]> found = contacts ? people(c, q) : new ArrayList<String[]>();
                 final List<FileSearch.Found> docs = wantFiles ? FileSearch.find(c, q, 6) : new ArrayList<FileSearch.Found>();
                 final List<Agenda.Event> dates = wantEvents ? Agenda.search(c, q, 4) : new ArrayList<Agenda.Event>();
+                final List<ShortcutIndex.Hit> keys = wantShortcuts ? ShortcutIndex.find(repo, q, 4) : new ArrayList<ShortcutIndex.Hit>();
                 String[] wiki = null;
                 if (wantWiki) { // a short wait, so a word still being typed isn't sent
                     try { Thread.sleep(500); } catch (InterruptedException ignored) { }
@@ -687,6 +689,17 @@ final class DrawerView extends LinearLayout {
                 post(new Runnable() {
                     public void run() {
                         if (mine != searchNumber) return; // the query has changed since
+                        if (!keys.isEmpty()) section(shortGroup, "App shortcuts");
+                        for (final ShortcutIndex.Hit h : keys) {
+                            extra(shortGroup, "\u2197  " + h.label + "  \u00B7  " + h.app.label, new Runnable() {
+                                public void run() {
+                                    try {
+                                        repo.launcher.startShortcut(h.info, null, null);
+                                        if (close != null) close.run();
+                                    } catch (RuntimeException ignored) { }
+                                }
+                            });
+                        }
                         if (!dates.isEmpty()) section(eventGroup, "Calendar");
                         for (final Agenda.Event ev : dates) {
                             extra(eventGroup, "\u25F7  " + ev.text, new Runnable() {
@@ -773,6 +786,23 @@ final class DrawerView extends LinearLayout {
             });
             extra(extras, "Text " + typed, new Runnable() {
                 public void run() { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))); }
+            });
+        }
+        final String mail = Commands.email(typed), site = Commands.site(typed), place = Commands.place(typed);
+        if (mail != null) {
+            section(extras, "Email");
+            extra(extras, "Write to " + mail, new Runnable() {
+                public void run() { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", mail, null))); }
+            });
+        } else if (site != null) {
+            section(extras, "Website");
+            extra(extras, "Open " + site.replace("https://", ""), new Runnable() {
+                public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(site))); }
+            });
+        } else if (place != null) {
+            section(extras, "Maps");
+            extra(extras, "Search maps for \u201C" + place + "\u201D", new Runnable() {
+                public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))); }
             });
         }
     }

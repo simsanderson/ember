@@ -1,0 +1,91 @@
+package app.ember.launcher;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/** What changed in each version, shown once after an update. */
+final class Changes {
+    private Changes() { }
+
+    /** Newest first. */
+    static final String[][] LOG = {
+        {"4.1.0", "Updates from GitHub: add a read-only token for your private releases repository in Settings, Help and privacy, and Ember checks the newest release about once a day, shows what changed, and installs it after Android asks you to confirm. The download is checked against its fingerprint and must be Ember at the promised version, signed with the same key."},
+        {"4.0.1", "The hold menu on home no longer crowds: icon buttons wrap onto a second row after five, and names can use two lines instead of being cut off."},
+        {"4.0.0", "Version numbers now follow the standard major.minor.patch pattern: a patch (4.0.1) is only fixes, a minor (4.1.0) adds features, a major (5.0.0) is a big change. Nothing else is different from 3.61."},
+        {"3.61", "Phone controls (Settings): with the access you grant, Ask Ember can set brightness, screen timeout, rotation, do not disturb, ringer and volumes, lock or screenshot, and flip Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot and NFC. With one adb command it can also change battery saver, the phone\u2019s dark mode and animations. Every action is shown first, and each grant can be taken back."},
+        {"3.60", "Ask Ember (Settings, Folders, AI): type what you want in search, such as \u201Cmake it calm and green\u201D or \u201Ctimer for 10 minutes\u201D, and Ember shows what it plans to do before it does it. It can open apps, change Ember\u2019s settings, save looks, add cards, open the phone\u2019s settings pages, and answer questions. Also a notification digest card (on tap only) and hourly suggested apps."},
+        {"3.59", "A picture of your own behind any single screen (hold empty space, This screen), and screens a profile can leave out: Settings, Home screen, Screens shown, then save the look. Swiping skips the hidden screens."},
+        {"3.58", "Share a look: Settings, Look, pick one, Share it, and Import a look on the other phone (colours, icons and layout only, never pictures or apps). The dock can hide until you swipe up from the bottom edge, or become a bigger taskbar when unfolded."},
+        {"3.57", "Live calendar and clock icons, folder covers (four apps, one big app, a fan, a letter), folders that open across the whole screen and grow out of their icon, and cards that grow out of the icon you pressed. Looks now work as profiles: give each its own days and hours, include focus apps, and switch from a gesture."},
+        {"3.56", "Widget stacks (swipe up or down through several widgets in one slot), per-widget corners and see-through, a focus timer card, clipboard and screenshots cards, habit streaks, haptic feedback setting, and a gentle wiggle and bounce when you arrange widgets."},
+        {"3.55", "Arrange my home myself (Settings, Home screen): the automatic apps step aside and you place apps, folders and widgets anywhere on the main home, side by side. Search: calendar events and Wikipedia summaries (both off until you turn them on in Settings, Search). The drawer can put its search box at the bottom, within thumb reach."},
+        {"3.54", "More life: sheet rows and widget cards float in, the dock hops when you change screen, and the page dot stretches. Turn it off with Arrival animations in Look."},
+        {"3.53", "More motion and more of yours: pick how pages animate (Fade, Cube, Stack, Tilt, Zoom, Flip, Plain slide), how bouncy icons are, and the font of app names. A quick panel of favourite apps can go on any gesture. Private apps can ask for your phone's lock."},
+        {"3.52", "Searching the web now goes straight to the results. No more typing it again in Google's own box."},
+        {"3.51", "A light theme: Settings, Look, Theme gives Dark, Light, or Follow the phone. Settings, sheets, pickers and dialogs turn light; home stays light text over your picture."},
+        {"3.50", "Apps and folders can sit right on a widget screen's grid, beside widgets, in any cell: hold empty space on a widget screen, then Add apps or App folder, and drag them like widgets. Widgets can already sit side by side: hold one and drag its corner to make it narrower."},
+        {"3.49", "Screen time now matches Phone Sense: allowance and bar with an over or within chip, a day-by-day view with ticks for what counts, six-week bars with weekly averages and goal, and Today and six-week widgets with a streak of days under goal. Type in a missed day, export the history, and get a warning when usage access is off. Folders can be dragged to a new spot, and holding one shows what is inside. Coloured pack icons can be clipped to your icon shape. New Battery, Storage and World clock widgets, and more units in search."},
+        {"3.48", "A Screen time widget (Build a widget, Screen time): today's total, what is left of your goal, and the top three apps."},
+        {"3.47", "Screen time has one home: hold an empty spot on home, then Screen time (also in Settings, Focus). It holds the week, how you're doing against your goal, the goal itself and the apps that don't count. Apps missing from a white-mark icon pack now always match it: their own mark in white, or the whole icon in the pack's two tones."},
+        {"3.46", "Rebuilt the screens view so dragging is solid: every card sits on one board at a fixed place, so none can be cut off or lost while you drag."},
+        {"3.45", "Fixed screens vanishing while one is dragged: they were cut off at the edge of their row."},
+        {"3.44", "Screens slide aside as you drag one. Apps an icon pack has no picture for are dressed to match it: the pack's own tile and finish, or a white mark for packs of marks."},
+        {"3.43", "Icon packs of white marks, like Whicons, can go bare, without a tile (Settings, Look, Marks on a tile). Marks and bubbles are a little bigger."},
+        {"3.42", "The screens view shows four at a time. Hold a screen and drag it onto another to reorder, or let go without moving for its menu: you stay in the view. Squeezing to open it no longer pulls down the notification shade."},
+        {"3.41", "Icon packs keep the shapes their makers drew. Colourful ones like Delta follow your icon colour setting (original or Ember) without a second tile behind them, and white ones like Whicons sit on a dark tile. Pack icons are trimmed of their empty margin, so they fill the space and grow or shrink with Icon size."},
+        {"3.40", "Screens are just called screens now: no more widget screens and app pages. Pinch in, or hold empty space and tap Screens, to zoom out and see every screen as a small picture. Tap to go there, hold to rename, move or delete."},
+        {"3.39", "Folders on home: hold empty space on an app page or a widget screen, App folder. Apps can now sit under the widgets on any widget screen, and dropping an app on a folder puts it inside. Bubbles are smaller, and Icon size has a Tiny setting."},
+        {"3.38", "A tidier, easier-to-read home header (Settings, Look: Home header and Header backdrop). Looks you can save and switch by day and night. A screen-time goal with today's allowance on home and a six-week chart. A notification digest. Every swipe, tap and hold on home can be set in Gestures. Starter layouts, and Edit several apps."},
+        {"3.37", "A Support Ember link in Settings, Help and privacy, when the build has one."},
+        {"3.36", "Tilt works in landscape. Pairs respect the pause and daily limits. Search and the unused apps list no longer stall while they read your usage."},
+        {"3.35", "Fixes from a code review: private apps stay hidden everywhere, shared layouts leave out your private details, favourites can be removed, daily lines retry when offline, dates roll to next year, and smoother scrolling in search."},
+        {"3.34", "Habit counter widget card. Weekly summary on Sunday evening. Around now: apps you open at this hour. Do Not Disturb during focus. Dock options. Restart home button."},
+        {"3.33", "The tilt effect is stronger, with a Tilt strength setting (Gentle, Medium, Strong)."},
+        {"3.32", "Unused apps list. A Voice button in search. Share text to Ember to save it as a note. A countdown and a habit counter under the date.\n"
+                + "Icon colour, app name size, reduce motion, and tilt the picture. Open counts in an app's menu."},
+        {"3.31", "Search answers without a network: \u201Cdays until dec 25\u201D, \u201Ctime in tokyo\u201D, \u201Cflip a coin\u201D, \u201Croll 2d6\u201D, \u201Crandom 1 to 100\u201D.\n"
+                + "A NASA picture source (space pictures with no copyright notice).\n"
+                + "Bright pictures are darkened a little so the clock stays readable (Settings, Background).\n"
+                + "Pinch in on home to see all your screens.\n"
+                + "A wind-down line when quiet hours start.\n"
+                + "An optional update check, and this list."},
+        {"3.30", "The verse and the saying of the day can come online: bible-api.com, ZenQuotes.io, or a list of your own."},
+        {"3.29", "Your chosen accent colour now wins over the picture's. Starred contacts can fill the favourite people row."},
+        {"3.28", "Test crash report, recent searches, screen time, quiet hours, line of the day, favourite people, accent colours, currency in search, sharing your layout."},
+        {"3.27", "Crash reports can go to the developer, only if you say so."},
+        {"3.26", "Search inside the guide."},
+        {"3.25", "A guide to every gesture and search trick (Settings, Help and privacy)."},
+        {"3.24", "Favourites and Back for pictures, Dark at night, private apps, daily app limits, clock styles, web shortcuts."},
+    };
+
+    /** Entries newer than the version given, or just the newest if none is given. */
+    static String since(String seen) {
+        StringBuilder out = new StringBuilder();
+        int shown = 0;
+        for (String[] e : LOG) {
+            if (seen.isEmpty() ? shown >= 1 : !Update.newer(seen, e[0])) break;
+            if (shown >= 6) break;
+            out.append(shown == 0 ? "" : "\n\n").append("Version ").append(e[0]).append('\n').append(e[1]);
+            shown++;
+        }
+        return out.toString();
+    }
+
+    static void show(Activity a, String seen) {
+        String text = since(seen);
+        if (text.isEmpty()) text = since("");
+        ScrollView scroll = new ScrollView(a);
+        LinearLayout col = new LinearLayout(a);
+        int p = Ui.dp(a, 20);
+        col.setPadding(p, Ui.dp(a, 8), p, Ui.dp(a, 8));
+        TextView t = Ui.text(a, text, 14, Ui.INK);
+        t.setLineSpacing(0, 1.15f);
+        col.addView(t);
+        scroll.addView(col);
+        new AlertDialog.Builder(a, Ui.alertTheme())
+                .setTitle("What's new in Ember").setView(scroll).setPositiveButton("Done", null).show();
+    }
+}

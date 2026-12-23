@@ -1,0 +1,1115 @@
+package app.ember.launcher;
+
+import android.app.Activity;
+import android.app.SearchManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.List;
+import java.util.Locale;
+
+/** All apps: search, grid and an A to Z strip down the side. */
+final class DrawerView extends LinearLayout {
+    private final AppRepo repo;
+    private final ClusterView.Listener listener;
+    private final EditText search;
+    private final GridView grid;
+    private final AlphaSlider letters;
+    private String glow; // the letter being slid over
+    private final LinearLayout switches;
+    private final List<AppInfo> shown = new ArrayList<AppInfo>();
+    private final BaseAdapter adapter;
+    private final LinearLayout tabs;
+    private final android.widget.FrameLayout body;
+    private final TextView foldersTab, allTab;
+    private final GridView folderGrid;
+    private final BaseAdapter folderAdapter;
+    private final List<String> folderNames = new ArrayList<String>();
+    private Map<String, List<AppInfo>> folders = new LinkedHashMap<String, List<AppInfo>>();
+    private Map<String, Double> scores = new HashMap<String, Double>();
+    private String openFolder;
+    private android.graphics.drawable.Drawable full, card;
+    private boolean shade;
+    Runnable expand; // turns the search shade into the whole drawer
+    private String spot; // the app being pointed out after "show in folder"
+    private boolean searchOnly;
+    private TextView sectionsTab;
+    private android.widget.ScrollView sections;
+    private LinearLayout sectionList;
+    static final int TILES = 0, SECTIONS = 1, ALL = 2;
+
+    DrawerView(Context c, AppRepo r, ClusterView.Listener l) {
+        super(c);
+        repo = r;
+        listener = l;
+        setOrientation(VERTICAL);
+        full = new Frost(this, 0, 0xB8100D20);
+        setBackground(full);
+        setClickable(true);
+        int m = Ui.dp(c, 16);
+
+        search = new EditText(c);
+        search.setHint("Search apps");
+        search.setTextColor(Ui.INK);
+        search.setHintTextColor(0x80FFFFFF);
+        search.setTextSize(17);
+        search.setSingleLine(true);
+        search.setImeOptions(EditorInfo.IME_ACTION_GO);
+        search.setBackground(Ui.glass(c, 28));
+        search.setPadding(Ui.dp(c, 22), Ui.dp(c, 14), Ui.dp(c, 22), Ui.dp(c, 14));
+        LayoutParams sp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        sp.setMargins(m, m, m, Ui.dp(c, 8));
+        addView(search, sp);
+
+        switches = quickRow(c);
+        addView(switches, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        extras = new LinearLayout(c);
+        extras.setOrientation(VERTICAL);
+        extras.setPadding(0, 0, 0, Ui.dp(c, 24));
+        results = new android.widget.ScrollView(c);
+        results.addView(extras);
+        results.setVisibility(GONE);
+        results.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            public void onScrollChange(View v, int x, int y, int oldX, int oldY) { if (y != oldY) hideKeyboard(); }
+        });
+        addView(results, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+
+        tabs = new LinearLayout(c);
+        foldersTab = Ui.pill(c, "Folders", new OnClickListener() {
+            public void onClick(View v) { show(TILES); }
+        });
+        sectionsTab = Ui.pill(c, "Sections", new OnClickListener() {
+            public void onClick(View v) { show(SECTIONS); }
+        });
+        allTab = Ui.pill(c, "All apps", new OnClickListener() {
+            public void onClick(View v) { show(ALL); }
+        });
+        LayoutParams tp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        tp.setMargins(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
+        tabs.addView(foldersTab, tp);
+        tabs.addView(sectionsTab, tp);
+        tabs.addView(allTab, tp);
+        LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        tl.setMargins(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), Ui.dp(c, 4));
+        addView(tabs, tl);
+
+        folderGrid = new GridView(c);
+        folderGrid.setNumColumns(Layouts.open(c) ? 5 : 3);
+        folderGrid.setVerticalSpacing(Ui.dp(c, 14));
+        folderGrid.setHorizontalSpacing(Ui.dp(c, 12));
+        folderGrid.setSelector(android.R.color.transparent);
+        folderGrid.setClipToPadding(false);
+        folderGrid.setPadding(m, Ui.dp(c, 8), m, Ui.dp(c, 24));
+        folderAdapter = new BaseAdapter() {
+            public int getCount() { return folderNames.size() + 1; } // the last tile makes a new folder
+            public Object getItem(int i) { return i < folderNames.size() ? folderNames.get(i) : null; }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View old, ViewGroup parent) { return i < folderNames.size() ? tile(folderNames.get(i), old) : newTile(); }
+            public int getViewTypeCount() { return 2; }
+            public int getItemViewType(int i) { return i < folderNames.size() ? 0 : 1; }
+        };
+        folderGrid.setAdapter(folderAdapter);
+        folderGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            public void onItemClick(AdapterView<?> p, View v, int i, long id) {
+                if (i >= folderNames.size()) { newFolder(); return; }
+                openFolder = folderNames.get(i);
+                spot = null;
+                filter();
+                grid.setSelection(0);
+                rise(grid);
+            }
+        });
+        folderGrid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            public boolean onItemLongClick(AdapterView<?> p, View v, int i, long id) {
+                if (i >= folderNames.size() || folderNames.get(i).equals("New")) return false;
+                folderMenu(folderNames.get(i));
+                return true;
+            }
+        });
+        addView(folderGrid, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+
+        sectionList = new LinearLayout(c);
+        sectionList.setOrientation(VERTICAL);
+        sectionList.setPadding(0, 0, 0, Ui.dp(c, 24));
+        sections = new android.widget.ScrollView(c);
+        sections.addView(sectionList);
+        sections.setVisibility(GONE);
+        addView(sections, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+
+        body = new android.widget.FrameLayout(c);
+        grid = new GridView(c);
+        grid.setNumColumns(repo.prefs.getInt("drawerColumns", Layouts.open(c) ? 6 : 4));
+        grid.setVerticalSpacing(Ui.dp(c, 14));
+        grid.setSelector(android.R.color.transparent);
+        grid.setClipToPadding(false);
+        grid.setPadding(Ui.dp(c, 6), Ui.dp(c, 8), 0, Ui.dp(c, 24));
+        adapter = new BaseAdapter() {
+            public int getCount() { return shown.size(); }
+            public Object getItem(int i) { return shown.get(i); }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View old, ViewGroup parent) { return cell(shown.get(i), old); }
+        };
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            public void onItemClick(AdapterView<?> p, View v, int i, long id) { pick(shown.get(i), v); }
+        });
+        grid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            public boolean onItemLongClick(AdapterView<?> p, View v, int i, long id) {
+                listener.hold(shown.get(i), v);
+                return true;
+            }
+        });
+        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView v, int state) { if (state != 0) hideKeyboard(); }
+            public void onScroll(AbsListView v, int a, int b, int t) { }
+        });
+        body.addView(grid, new android.widget.FrameLayout.LayoutParams(-1, -1));
+
+        letters = new AlphaSlider(c);
+        letters.listener = new AlphaSlider.Listener() {
+            public void letter(String letter, int position) {
+                hideKeyboard();
+                glow = letter;
+                adapter.notifyDataSetChanged();
+                grid.setSelectionFromTop(position, 0); // after the redraw, which would otherwise keep the old place
+            }
+            public void done() {
+                glow = null;
+                adapter.notifyDataSetChanged();
+            }
+        };
+        body.addView(letters, new android.widget.FrameLayout.LayoutParams(Ui.dp(c, 150), -1));
+        placeLetters();
+        addView(body, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        placeSearch();
+
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c2) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c2) { filter(); }
+            public void afterTextChanged(Editable e) { }
+        });
+        search.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int id, KeyEvent e) {
+                if (search.length() == 0) return true;
+                boolean secret = false;
+                for (AppInfo a : repo.apps) if (repo.set("privateApps").contains(a.key) && a.label.equalsIgnoreCase(search.getText().toString().trim())) secret = true;
+                if (repo.prefs.getBoolean("recentOn", true) && !secret) {
+                    repo.prefs.edit().putString("recentSearches", Recent.add(repo.prefs.getString("recentSearches", ""), search.getText().toString(), 8)).apply();
+                }
+                if (on("searchApps") && !shown.isEmpty()) pick(shown.get(0), null);
+                else if (firstExtra != null) firstExtra.run();
+                else if (on("searchWeb")) webSearch();
+                return true;
+            }
+        });
+    }
+
+    private View cell(AppInfo a, View old) {
+        LinearLayout box = (LinearLayout) old;
+        if (box == null) {
+            box = new LinearLayout(getContext());
+            box.setOrientation(VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            ImageView i = new ImageView(getContext());
+            box.addView(i, new LayoutParams(Ui.icon(getContext(), 56), Ui.icon(getContext(), 56)));
+            TextView t = Ui.named(Ui.text(getContext(), "", Ui.label(12), Ui.INK));
+            if (Ui.hideLabels) t.setVisibility(GONE);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, Ui.dp(getContext(), 6), 0, 0);
+            box.addView(t, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
+        String initial = a.label.isEmpty() ? "#" : a.label.substring(0, 1).toUpperCase(Locale.getDefault());
+        if (!Character.isLetter(initial.charAt(0))) initial = "#";
+        box.setAlpha(glow == null || glow.equals(initial) ? 1 : 0.25f);
+        box.setBackground(a.key.equals(spot) ? Ui.round(getContext(), 0x55FF8A3D, 18) : null);
+        ((ImageView) box.getChildAt(0)).setImageDrawable(new Dots.Icon(a));
+        ((TextView) box.getChildAt(1)).setText(a.label);
+        box.setContentDescription(a.label);
+        return box;
+    }
+
+    private int mode() {
+        return repo.prefs.getInt("drawerView", repo.prefs.getBoolean("drawerFolders", true) ? TILES : ALL);
+    }
+
+    private boolean foldersMode() { return mode() == TILES; }
+
+    private void show(int view) {
+        repo.prefs.edit().putInt("drawerView", view).apply();
+        openFolder = null;
+        spot = null;
+        hideKeyboard();
+        search.setText("");
+        filter();
+        sections.scrollTo(0, 0);
+        rise(view == TILES ? folderGrid : view == SECTIONS ? sections : grid);
+    }
+
+    /** The folder tile an app actually appears under (small folders are gathered into Other). */
+    private String home(AppInfo a) {
+        for (Map.Entry<String, List<AppInfo>> e : folders.entrySet()) {
+            if (e.getKey().equals("New")) continue;
+            for (AppInfo b : e.getValue()) if (b.key.equals(a.key)) return e.getKey();
+        }
+        return null;
+    }
+
+    /** Closes search and opens the app's folder with the app lit up. */
+    private void locate(AppInfo a) {
+        String id = home(a);
+        if (id == null) return;
+        searchOnly = false;
+        if (shade) expand.run();
+        repo.prefs.edit().putInt("drawerView", TILES).apply();
+        hideKeyboard();
+        search.setText("");
+        openFolder = id;
+        spot = a.key;
+        filter();
+        for (int i = 0; i < shown.size(); i++) if (shown.get(i).key.equals(spot)) grid.setSelection(i);
+        rise(grid);
+    }
+
+    private void drawSections() {
+        sectionList.removeAllViews();
+        Context c = getContext();
+        List<AppInfo> recent = repo.recent(4);
+        if (!recent.isEmpty()) {
+            section(sectionList, "Recent");
+            appRows(sectionList, recent, 4);
+        }
+        for (final String id : folderNames) {
+            TextView title = Ui.text(c, repo.folderName(id), 15, Ui.INK);
+            title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            title.setPadding(Ui.dp(c, 22), Ui.dp(c, 18), Ui.dp(c, 22), Ui.dp(c, 8));
+            if (!id.equals("New")) {
+                title.setOnLongClickListener(new OnLongClickListener() {
+                    public boolean onLongClick(View v) { folderMenu(id); return true; }
+                });
+            }
+            sectionList.addView(title);
+            appRows(sectionList, folders.get(id), Integer.MAX_VALUE);
+        }
+        TextView add = Ui.pill(c, "+  New folder", new OnClickListener() {
+            public void onClick(View v) { newFolder(); }
+        });
+        row(sectionList, add);
+    }
+
+    /** Icons four across. */
+    private void appRows(LinearLayout into, List<AppInfo> list, int max) {
+        Context c = getContext();
+        LinearLayout line = null;
+        for (int i = 0; i < Math.min(max, list.size()); i++) {
+            if (i % 4 == 0) {
+                line = new LinearLayout(c);
+                line.setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6));
+                into.addView(line);
+            }
+            final AppInfo a = list.get(i);
+            View cell = cell(a, null);
+            cell.setContentDescription(a.label);
+            cell.setOnClickListener(new OnClickListener() {
+                public void onClick(View v) { listener.open(a, v); }
+            });
+            cell.setOnLongClickListener(new OnLongClickListener() {
+                public boolean onLongClick(View v) { listener.hold(a, v); return true; }
+            });
+            line.addView(cell, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        }
+        if (line != null) for (int i = line.getChildCount(); i < 4; i++) line.addView(new View(c), new LayoutParams(0, 1, 1));
+    }
+
+    /** A search result: tap the row to open the app, tap the pill to see where it lives. */
+    private View result(final AppInfo a) {
+        Context c = getContext();
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(c, 24), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6));
+        ImageView icon = new ImageView(c);
+        icon.setImageDrawable(new Dots.Icon(a));
+        r.addView(icon, new LayoutParams(Ui.dp(c, 46), Ui.dp(c, 46)));
+        TextView name = Ui.text(c, a.label, 17, Ui.INK);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 8), 0);
+        r.addView(name, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        String id = home(a);
+        if (id != null) {
+            TextView pill = Ui.pill(c, repo.folderName(id) + "  \u203A", new OnClickListener() {
+                public void onClick(View v) { locate(a); }
+            });
+            pill.setTextSize(12);
+            pill.setSingleLine(true);
+            pill.setEllipsize(TextUtils.TruncateAt.END);
+            pill.setMaxWidth(Ui.dp(c, 150));
+            pill.setContentDescription("Show " + a.label + " in " + repo.folderName(id));
+            r.addView(pill, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        }
+        r.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { listener.open(a, v); }
+        });
+        r.setOnLongClickListener(new OnLongClickListener() {
+            public boolean onLongClick(View v) { listener.hold(a, v); return true; }
+        });
+        return r;
+    }
+
+    /** Takes fresh usage scores and re-sorts the folders. */
+    void data(Map<String, Double> s) {
+        scores = s;
+        filter();
+    }
+
+    /** True if Back was used up by leaving a folder. */
+    boolean back() {
+        if (openFolder == null) return false;
+        openFolder = null;
+        spot = null;
+        filter();
+        rise(folderGrid);
+        return true;
+    }
+
+    /** A quick grow-and-fade whenever a grid appears. */
+    private static void rise(View v) {
+        v.animate().cancel();
+        v.setAlpha(0);
+        v.setScaleX(0.93f);
+        v.setScaleY(0.93f);
+        v.animate().alpha(1).scaleX(1).scaleY(1).setDuration(Ui.ms(240)).start();
+    }
+
+    private View tile(String name, View old) {
+        Context c = getContext();
+        List<AppInfo> list = folders.get(name);
+        LinearLayout box = (LinearLayout) old;
+        if (box == null) {
+            box = new LinearLayout(c);
+            box.setOrientation(VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout square = new LinearLayout(c);
+            square.setOrientation(VERTICAL);
+            square.setGravity(Gravity.CENTER);
+            square.setBackground(Ui.glass(c, 24));
+            for (int row = 0; row < 2; row++) {
+                LinearLayout line = new LinearLayout(c);
+                line.setGravity(Gravity.CENTER);
+                for (int col = 0; col < 2; col++) {
+                    LayoutParams p = new LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34));
+                    p.setMargins(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3));
+                    line.addView(new ImageView(c), p);
+                }
+                square.addView(line);
+            }
+            box.addView(square, new LayoutParams(Ui.dp(c, 92), Ui.dp(c, 92)));
+            TextView t = Ui.text(c, "", 12, Ui.INK);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setPadding(0, Ui.dp(c, 6), 0, 0);
+            t.setGravity(Gravity.CENTER);
+            box.addView(t, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
+        LinearLayout square = (LinearLayout) box.getChildAt(0);
+        square.getChildAt(1).setVisibility(list.size() > 2 ? VISIBLE : GONE);
+        for (int at = 0; at < 4; at++) {
+            ImageView i = (ImageView) ((LinearLayout) square.getChildAt(at / 2)).getChildAt(at % 2);
+            i.setImageDrawable(at < list.size() ? new Dots.Icon(list.get(at)) : null);
+        }
+        ((TextView) box.getChildAt(1)).setText(repo.folderName(name));
+        box.setContentDescription("Folder " + repo.folderName(name) + ", " + list.size() + " apps");
+        return box;
+    }
+
+    private View newTile() {
+        Context c = getContext();
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView plus = Ui.text(c, "+", 30, Ui.DIM);
+        plus.setGravity(Gravity.CENTER);
+        plus.setBackground(Ui.glass(c, 24));
+        box.addView(plus, new LayoutParams(Ui.dp(c, 92), Ui.dp(c, 92)));
+        TextView t = Ui.text(c, "New folder", 12, Ui.DIM);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(c, 6), 0, 0);
+        box.addView(t);
+        return box;
+    }
+
+    private Activity activity() { return (Activity) getContext(); }
+
+    private void newFolder() {
+        Picker.ask(activity(), "Name the folder", "", new Picker.Text() {
+            public void entered(String name) { chooseApps(repo.createFolder(name)); }
+        });
+    }
+
+    private void chooseApps(final String id) {
+        List<String> now = new ArrayList<String>();
+        for (AppInfo a : repo.apps) if (repo.folderOf(a).equals(id)) now.add(a.key);
+        filter();
+        Picker.show(activity(), repo.folderName(id), repo.apps, now, Integer.MAX_VALUE, new Picker.Done() {
+            public void picked(List<String> keys) {
+                repo.setFolderApps(id, keys);
+                filter();
+                if (changed != null) changed.run();
+            }
+        });
+    }
+
+    /** Hold a folder: rename it, choose what is in it, put it on home or delete it. */
+    void folderMenu(final String id) {
+        Sheet s = new Sheet(activity(), repo.folderName(id));
+        s.item("Choose apps", new Runnable() { public void run() { chooseApps(id); } });
+        s.item("Rename", new Runnable() {
+            public void run() {
+                Picker.ask(activity(), "Rename folder", repo.folderName(id), new Picker.Text() {
+                    public void entered(String name) { repo.renameFolder(id, name); filter(); if (changed != null) changed.run(); }
+                });
+            }
+        });
+        s.item("Put on home or dock", new Runnable() {
+            public void run() {
+                repo.prefs.edit().putBoolean("kept:" + id, true).apply(); // pinned folders keep their tile
+                pin.folder(id);
+            }
+        });
+        if (!id.equals("Other")) {
+            s.item(null, "Delete folder", "The apps stay installed", new Runnable() {
+                public void run() { repo.deleteFolder(id); filter(); if (changed != null) changed.run(); }
+            });
+        }
+        s.show();
+    }
+
+    interface Pin {
+        void folder(String id);
+        void note(String text);
+        void ask(String text);
+    }
+    Runnable close;
+    Runnable changed; // a folder was edited, so home may need redrawing
+    private float downX, downY;
+    private boolean pulling;
+    private LinearLayout extras;
+    private int searchNumber;
+    private Runnable firstExtra;
+
+    @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (shade) return false;
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downX = e.getX();
+            downY = e.getY();
+            pulling = false;
+        } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && !pulling) {
+            float dx = e.getX() - downX, dy = e.getY() - downY;
+            View list = results.getVisibility() == VISIBLE ? results : sections.getVisibility() == VISIBLE ? sections
+                    : folderGrid.getVisibility() == VISIBLE ? folderGrid : grid;
+            boolean onLetters = list == grid
+                    && (letters.left ? downX < Ui.dp(getContext(), AlphaSlider.STRIP)
+                    : downX > getWidth() - Ui.dp(getContext(), AlphaSlider.STRIP));
+            // Only once the list is already at its top does a downward drag belong to the drawer.
+            pulling = !onLetters && dy > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop() * 2
+                    && dy > Math.abs(dx) * 1.5f && (downY < list.getTop() || !list.canScrollVertically(-1));
+            if (pulling) hideKeyboard();
+        }
+        return pulling;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (shade) return true;
+        float dy = Math.max(0, e.getRawY() - (downY + getTop()));
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) return true;
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            if (!pulling && e.getY() - downY > Ui.dp(getContext(), 24)) pulling = true;
+            if (pulling) setTranslationY(dy);
+        } else if (pulling) {
+            pulling = false;
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && dy > Ui.dp(getContext(), 90)) close.run();
+            else animate().translationY(0).setDuration(Ui.ms(160)).start();
+        }
+        return true;
+    }
+
+    private android.widget.ScrollView results;
+
+    private boolean on(String source) { return repo.prefs.getBoolean(source, true); }
+
+    /** Everything that matches what is typed: apps, phone settings, contacts, files and the web. */
+    private void results(final String typed) {
+        extras.removeAllViews();
+        if (typed.isEmpty() && searchOnly) idle();
+        firstExtra = null;
+        final int mine = ++searchNumber;
+        if (typed.isEmpty()) return;
+        final Context c = getContext();
+        final String q = typed.trim();
+
+        if (on("searchApps") && !shown.isEmpty()) {
+            section(extras, "Apps");
+            for (int i = 0; i < Math.min(8, shown.size()); i++) extras.addView(result(shown.get(i)));
+        }
+
+        final String number = Commands.phone(typed);
+        jobs(typed, number);
+        String solved = number == null ? Calc.solve(q) : null; // 555-1234 is not a subtraction
+        if (solved == null && number == null) solved = Answers.solve(q, java.time.LocalDate.now(), java.time.Instant.now(), DICE);
+        final String answer = solved;
+        if (answer != null) {
+            section(extras, "Answer");
+            extra(extras, "=  " + answer, new Runnable() {
+                public void run() {
+                    android.content.ClipboardManager clip = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+                    clip.setPrimaryClip(android.content.ClipData.newPlainText("answer", answer));
+                    android.widget.Toast.makeText(c, "Copied", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        final String[] cur = repo.prefs.getBoolean("currency", false) && number == null ? Money.parse(typed) : null;
+        if (cur != null) {
+            section(extras, "Currency");
+            final String head = cur[0] + " " + cur[1] + " in " + cur[2] + ":  ";
+            final String[] result = {null};
+            final TextView line = extra(extras, head + "looking up\u2026", new Runnable() {
+                public void run() {
+                    if (result[0] == null) return;
+                    android.content.ClipboardManager clip = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+                    clip.setPrimaryClip(android.content.ClipData.newPlainText("amount", result[0]));
+                    android.widget.Toast.makeText(c, "Copied", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            new Thread() {
+                @Override public void run() {
+                    final double rate = Money.lookup(cur[1], cur[2]);
+                    line.post(new Runnable() {
+                        public void run() {
+                            if (rate > 0) { result[0] = Money.show(Double.parseDouble(cur[0]), rate, cur[2]); line.setText(head + result[0]); }
+                            else line.setText(head + "couldn't get today's rate");
+                        }
+                    });
+                }
+            }.start();
+        }
+
+        LinearLayout phone = group(), people = group(), files = group(), web = group();
+        if (on("searchSettings")) {
+            List<String[]> found = SystemSettings.search(q);
+            if (!found.isEmpty()) section(phone, "Phone settings");
+            for (final String[] s : found) {
+                extra(phone, "\u2699  " + s[0], new Runnable() {
+                    public void run() { open(new Intent(s[1])); }
+                });
+            }
+        }
+        final String[] quickLink = on("searchWeb") ? SearchEngines.shortcut(typed, repo.prefs.getString("webShortcuts", "")) : null;
+        if (quickLink != null) {
+            row(web, Ui.pill(c, quickLink[0] + ": " + typed.substring(typed.indexOf(' ')).trim(), new OnClickListener() {
+                public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(quickLink[1]))); }
+            }));
+        }
+        if (on("searchWeb")) {
+            int engine = repo.prefs.getInt("engine", 0);
+            String where = engine == 0 || engine == SearchEngines.CUSTOM ? "the web" : SearchEngines.NAMES[engine];
+            TextView t = Ui.pill(c, "Search " + where + " for \u201C" + q + "\u201D", new OnClickListener() {
+                public void onClick(View v) { webSearch(); }
+            });
+            row(web, t);
+        }
+
+        if (repo.prefs.getBoolean("aiAsk", false) && q.length() > 3 && Brain.ready(c)) {
+            row(web, Ui.pill(c, "\u2726  Ask Ember: \u201C" + q + "\u201D", new OnClickListener() {
+                public void onClick(View v) { pin.ask(typed); }
+            }));
+        }
+
+        if (repo.prefs.getBoolean("searchQuick", true) && q.length() > 2) {
+            LinearLayout quick = group();
+            section(quick, "Quick add");
+            row(quick, Ui.pill(c, "Save as a note on my first screen", new OnClickListener() {
+                public void onClick(View v) { pin.note(typed); }
+            }));
+            row(quick, Ui.pill(c, "Send to a to-do or notes app", new OnClickListener() {
+                public void onClick(View v) {
+                    open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, typed), "Add to"));
+                }
+            }));
+        }
+
+        final boolean contacts = repo.prefs.getBoolean("contacts", false) && c.checkSelfPermission(
+                android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        final boolean wantFiles = repo.prefs.getBoolean("files", false) && FileSearch.allowed(c);
+        final boolean wantEvents = repo.prefs.getBoolean("searchEvents", false) && Agenda.allowed(c);
+        final boolean wantWiki = repo.prefs.getBoolean("wiki", false) && number == null && answer == null && q.length() >= 3;
+        if (q.length() < 2 || (!contacts && !wantFiles && !wantEvents && !wantWiki)) return;
+        final LinearLayout peopleGroup = people, fileGroup = files, eventGroup = group(), wikiGroup = group();
+        new Thread(new Runnable() {
+            public void run() {
+                final List<String[]> found = contacts ? people(c, q) : new ArrayList<String[]>();
+                final List<FileSearch.Found> docs = wantFiles ? FileSearch.find(c, q, 6) : new ArrayList<FileSearch.Found>();
+                final List<Agenda.Event> dates = wantEvents ? Agenda.search(c, q, 4) : new ArrayList<Agenda.Event>();
+                String[] wiki = null;
+                if (wantWiki) { // a short wait, so a word still being typed isn't sent
+                    try { Thread.sleep(500); } catch (InterruptedException ignored) { }
+                    if (mine == searchNumber) wiki = Wiki.lookup(q);
+                }
+                final String[] about = wiki;
+                post(new Runnable() {
+                    public void run() {
+                        if (mine != searchNumber) return; // the query has changed since
+                        if (!dates.isEmpty()) section(eventGroup, "Calendar");
+                        for (final Agenda.Event ev : dates) {
+                            extra(eventGroup, "\u25F7  " + ev.text, new Runnable() {
+                                public void run() {
+                                    open(new Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, ev.id)));
+                                }
+                            });
+                        }
+                        if (about != null) {
+                            section(wikiGroup, "Wikipedia");
+                            TextView card = Ui.text(c, about[0] + "\n" + about[1], 14, Ui.INK);
+                            card.setPadding(Ui.dp(c, 18), Ui.dp(c, 12), Ui.dp(c, 18), Ui.dp(c, 12));
+                            card.setBackground(Ui.ripple(Ui.glass(c, 18)));
+                            card.setMaxLines(6);
+                            card.setEllipsize(TextUtils.TruncateAt.END);
+                            card.setOnClickListener(new OnClickListener() {
+                                public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(about[2]))); }
+                            });
+                            row(wikiGroup, card);
+                        }
+                        if (!found.isEmpty()) section(peopleGroup, "Contacts");
+                        for (final String[] f : found) {
+                            extra(peopleGroup, "\u263A  " + f[0], new Runnable() {
+                                public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
+                            });
+                            if (f[2] == null) continue;
+                            LinearLayout reach = new LinearLayout(c);
+                            reach.addView(Ui.pill(c, "Call", new OnClickListener() {
+                                public void onClick(View v) { open(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", f[2], null))); }
+                            }));
+                            View gap = new View(c);
+                            reach.addView(gap, new LinearLayout.LayoutParams(Ui.dp(c, 8), 1));
+                            reach.addView(Ui.pill(c, "Text", new OnClickListener() {
+                                public void onClick(View v) { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", f[2], null))); }
+                            }));
+                            peopleGroup.addView(reach);
+                        }
+                        if (!docs.isEmpty()) section(fileGroup, "Files");
+                        for (final FileSearch.Found d : docs) {
+                            extra(fileGroup, "\u25A4  " + d.name, new Runnable() {
+                                public void run() {
+                                    open(new Intent(Intent.ACTION_VIEW).setDataAndType(d.uri, d.type)
+                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** A timer, an alarm or a phone number typed into search. */
+    private void jobs(String typed, final String number) {
+        final int seconds = Commands.timer(typed);
+        final int[] at = Commands.alarm(typed);
+        if (seconds > 0) {
+            section(extras, "Timer");
+            extra(extras, "Start a " + Commands.length(seconds) + " timer", new Runnable() {
+                public void run() {
+                    open(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                            .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false));
+                }
+            });
+        } else if (at != null) {
+            java.util.Calendar when = java.util.Calendar.getInstance();
+            when.set(java.util.Calendar.HOUR_OF_DAY, at[0]);
+            when.set(java.util.Calendar.MINUTE, at[1]);
+            section(extras, "Alarm");
+            extra(extras, "Set an alarm for " + android.text.format.DateFormat.getTimeFormat(getContext()).format(when.getTime()),
+                    new Runnable() {
+                public void run() {
+                    open(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                            .putExtra(android.provider.AlarmClock.EXTRA_HOUR, at[0])
+                            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, at[1])
+                            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false));
+                }
+            });
+        } else if (number != null) {
+            section(extras, "Phone number");
+            extra(extras, "Call " + typed, new Runnable() {
+                public void run() { open(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))); }
+            });
+            extra(extras, "Text " + typed, new Runnable() {
+                public void run() { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))); }
+            });
+        }
+    }
+
+    private static String numberOf(Context c, String contactId) {
+        try (android.database.Cursor r = c.getContentResolver().query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[] {android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[] {contactId},
+                android.provider.ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY + " DESC")) {
+            return r != null && r.moveToFirst() ? r.getString(0) : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static List<String[]> people(Context c, String q) {
+        List<String[]> found = new ArrayList<String[]>();
+        Uri uri = Uri.withAppendedPath(android.provider.ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(q));
+        try (android.database.Cursor r = c.getContentResolver().query(uri,
+                new String[] {"_id", "lookup", "display_name"}, null, null, null)) {
+            while (r != null && r.moveToNext() && found.size() < 4) {
+                found.add(new String[] {r.getString(2), android.provider.ContactsContract.Contacts
+                        .getLookupUri(r.getLong(0), r.getString(1)).toString(), numberOf(c, r.getString(0))});
+            }
+        } catch (RuntimeException ignored) { }
+        return found;
+    }
+
+    /** A block of results. Blocks keep their order even when slow ones arrive late. */
+    /** Before anything is typed: switches, then what you used and installed lately. */
+    private void idle() {
+        extras.addView(quickRow(getContext()));
+        final List<String> searched = repo.prefs.getBoolean("recentOn", true) ? Recent.list(repo.prefs.getString("recentSearches", "")) : new ArrayList<String>();
+        if (!searched.isEmpty()) {
+            section(extras, "Recent searches");
+            for (int i = 0; i < Math.min(4, searched.size()); i++) {
+                final String q = searched.get(i);
+                extra(extras, "\u21BA  " + q, new Runnable() {
+                    public void run() { search.setText(q); search.setSelection(q.length()); }
+                });
+            }
+            extra(extras, "Clear recent searches", new Runnable() {
+                public void run() { repo.prefs.edit().remove("recentSearches").apply(); filter(); }
+            });
+        }
+        if (repo.prefs.getBoolean("aiNow", false)) {
+            Brain.suggest(getContext(), repo);
+            List<AppInfo> picked = Brain.suggested(repo);
+            if (!picked.isEmpty()) {
+                section(extras, "Suggested for now");
+                appRows(extras, picked, 4);
+            }
+        }
+        if (repo.prefs.getBoolean("aroundNow", true)) {
+            List<AppInfo> now = repo.aroundNow(4);
+            if (!now.isEmpty()) {
+                section(extras, "Around now");
+                appRows(extras, now, 4);
+            }
+        }
+        List<AppInfo> recent = repo.recent(4);
+        if (!recent.isEmpty()) {
+            section(extras, "Recent");
+            appRows(extras, recent, 4);
+        }
+        List<AppInfo> fresh = folders.get("New");
+        if (fresh != null) {
+            section(extras, "Newly installed");
+            appRows(extras, fresh, 4);
+        }
+    }
+
+    private LinearLayout quickRow(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
+        String[] names = {"Flashlight", "Wi\u2011Fi", "Bluetooth", "Sound", "Voice"};
+        for (int i = 0; i < names.length; i++) {
+            final int which = i;
+            TextView t = Ui.pill(c, names[i], new OnClickListener() {
+                public void onClick(View v) { flip(which); }
+            });
+            t.setTextSize(12);
+            t.setSingleLine(true);
+            t.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 10));
+            LayoutParams p = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+            p.setMargins(Ui.dp(c, 3), 0, Ui.dp(c, 3), 0);
+            row.addView(t, p);
+        }
+        return row;
+    }
+
+    private void flip(int which) {
+        if (which == 0) Torch.toggle(getContext());
+        else if (which == 1) open(new Intent(android.os.Build.VERSION.SDK_INT >= 29
+                ? android.provider.Settings.Panel.ACTION_WIFI : android.provider.Settings.ACTION_WIFI_SETTINGS));
+        else if (which == 2) open(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        else if (which == 3) ((android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE))
+                .adjustVolume(android.media.AudioManager.ADJUST_SAME, android.media.AudioManager.FLAG_SHOW_UI);
+        else listen();
+    }
+
+    static final int REQ_VOICE = 72;
+
+    /** Android's own speech screen; what it hears comes back to heard(). */
+    private void listen() {
+        try {
+            ((android.app.Activity) getContext()).startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM), REQ_VOICE);
+        } catch (RuntimeException e) {
+            android.widget.Toast.makeText(getContext(), "No speech recogniser on this phone", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void heard(String text) {
+        search.setText(text);
+        search.setSelection(text.length());
+    }
+
+    private LinearLayout group() {
+        LinearLayout g = new LinearLayout(getContext());
+        g.setOrientation(VERTICAL);
+        extras.addView(g);
+        return g;
+    }
+
+    private void section(LinearLayout into, String title) {
+        TextView t = Ui.text(getContext(), title.toUpperCase(Locale.getDefault()), 12, Ui.ACCENT);
+        t.setPadding(Ui.dp(getContext(), 24), Ui.dp(getContext(), 14), 0, Ui.dp(getContext(), 4));
+        into.addView(t);
+    }
+
+    private void row(LinearLayout into, TextView t) {
+        LayoutParams p = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        p.setMargins(Ui.dp(getContext(), 16), Ui.dp(getContext(), 3), Ui.dp(getContext(), 16), Ui.dp(getContext(), 3));
+        into.addView(t, p);
+    }
+
+    private static final java.util.Random DICE = new java.util.Random();
+
+    private TextView extra(LinearLayout into, String label, final Runnable r) {
+        if (firstExtra == null) firstExtra = r;
+        TextView t = Ui.pill(getContext(), label, new OnClickListener() {
+            public void onClick(View v) { r.run(); }
+        });
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        row(into, t);
+        return t;
+    }
+
+    private void open(Intent i) {
+        try {
+            getContext().startActivity(i);
+        } catch (RuntimeException e) {
+            android.widget.Toast.makeText(getContext(), "Couldn't open that", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+    Pin pin;
+
+    /** The alphabet lies over one edge of the grid, which makes room for it on that side. */
+    private void placeLetters() {
+        boolean left = !"right".equals(repo.prefs.getString("lettersSide", "left"));
+        letters.left = left;
+        ((android.widget.FrameLayout.LayoutParams) letters.getLayoutParams()).gravity = left ? Gravity.LEFT : Gravity.RIGHT;
+        int strip = Ui.dp(getContext(), AlphaSlider.STRIP), edge = Ui.dp(getContext(), 6);
+        grid.setPadding(left ? strip : edge, Ui.dp(getContext(), 8), left ? edge : strip, Ui.dp(getContext(), 24));
+        letters.requestLayout();
+        letters.invalidate();
+    }
+
+    private double used(AppInfo a) {
+        Double d = scores == null ? null : scores.get(a.key);
+        return d == null ? 0 : d;
+    }
+
+    /** Opens an app from the list, remembering it against each start of what was typed. */
+    private void pick(AppInfo a, View v) {
+        String q = search.getText().toString().trim().toLowerCase(Locale.getDefault());
+        if (!q.isEmpty()) {
+            android.content.SharedPreferences.Editor e = repo.prefs.edit();
+            for (int n = 1; n <= Math.min(q.length(), 8); n++) e.putString("picked:" + q.substring(0, n), a.key);
+            e.apply();
+        }
+        listener.open(a, v);
+    }
+
+    /** The search box and quick switches go at the bottom, within thumb reach, if you chose that. */
+    private void placeSearch() {
+        boolean bottom = repo.prefs.getBoolean("drawerBottom", false);
+        if (indexOfChild(search) < 0 || (indexOfChild(search) > indexOfChild(body)) == bottom) return;
+        Context c = getContext();
+        int m = Ui.dp(c, 16);
+        removeView(search);
+        removeView(switches);
+        LayoutParams sp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        LayoutParams wp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        if (bottom) {
+            sp.setMargins(m, Ui.dp(c, 8), m, m);
+            addView(switches, wp);
+            addView(search, sp);
+        } else {
+            sp.setMargins(m, m, m, Ui.dp(c, 8));
+            addView(search, 0, sp);
+            addView(switches, 1, wp);
+        }
+    }
+
+    void filter() {
+        placeLetters();
+        placeSearch();
+        String q = search.getText().toString().trim().toLowerCase(Locale.getDefault());
+        folders = repo.folders(scores);
+        folderNames.clear();
+        folderNames.addAll(folders.keySet());
+        folderAdapter.notifyDataSetChanged();
+        if (openFolder != null && !folders.containsKey(openFolder)) openFolder = null;
+        boolean browsing = q.isEmpty() && !searchOnly;
+        boolean tiles = browsing && foldersMode() && openFolder == null;
+        boolean asSections = browsing && mode() == SECTIONS;
+        folderGrid.setVisibility(tiles ? VISIBLE : GONE);
+        sections.setVisibility(asSections ? VISIBLE : GONE);
+        body.setVisibility(browsing && !tiles && !asSections ? VISIBLE : GONE);
+        results.setVisibility(q.isEmpty() && !searchOnly ? GONE : VISIBLE);
+        tabs.setVisibility(browsing ? VISIBLE : GONE);
+        switches.setVisibility(browsing ? VISIBLE : GONE);
+        foldersTab.setAlpha(mode() == TILES ? 1 : 0.5f);
+        sectionsTab.setAlpha(mode() == SECTIONS ? 1 : 0.5f);
+        allTab.setAlpha(mode() == ALL ? 1 : 0.5f);
+        foldersTab.setText(openFolder == null ? "Folders" : "\u2039  " + repo.folderName(openFolder));
+        boolean inFolder = q.isEmpty() && foldersMode() && openFolder != null;
+        shown.clear();
+        if (q.isEmpty()) {
+            shown.addAll(inFolder ? folders.get(openFolder) : repo.visible()); // A to Z, for the letter strip
+        } else {
+            final Map<AppInfo, Integer> rank = new HashMap<AppInfo, Integer>();
+            final List<AppInfo> pool = repo.searchable(q.length() >= 3);
+            for (AppInfo a : pool) {
+                int r = Match.rank(a.label, q);
+                for (String nick : repo.prefs.getString("nick:" + a.key, "").split(",")) {
+                    int n = nick.trim().isEmpty() ? Match.NONE : Match.rank(nick.trim(), q);
+                    if (n != Match.NONE && (r == Match.NONE || n < r)) r = n;
+                }
+                if (r != Match.NONE) rank.put(a, r);
+            }
+            // Picked for these letters before, then how well the name fits, then how much you use it.
+            final String picked = repo.prefs.getString("picked:" + q, "");
+            for (AppInfo a : pool) if (rank.containsKey(a)) shown.add(a);
+            Collections.sort(shown, new Comparator<AppInfo>() {
+                public int compare(AppInfo a, AppInfo b) {
+                    int c = Boolean.compare(b.key.equals(picked), a.key.equals(picked));
+                    if (c == 0) c = rank.get(a) - rank.get(b);
+                    return c != 0 ? c : Double.compare(used(b), used(a));
+                }
+            });
+        }
+        adapter.notifyDataSetChanged();
+        results(search.getText().toString().trim());
+
+        if (asSections) drawSections();
+
+        letters.clear();
+        if (!browsing || inFolder || asSections) return;
+        String last = "";
+        for (int i = 0; i < shown.size(); i++) {
+            String l = shown.get(i).label.substring(0, shown.get(i).label.isEmpty() ? 0 : 1)
+                    .toUpperCase(Locale.getDefault());
+            if (l.isEmpty() || !Character.isLetter(l.charAt(0))) l = "#";
+            if (l.equals(last)) continue;
+            last = l;
+            letters.add(l, i);
+        }
+    }
+
+    private void webSearch() {
+        String q = search.getText().toString().trim();
+        String url = SearchEngines.url(repo.prefs.getInt("engine", 0), repo.prefs.getString("engineUrl", ""), q);
+        try {
+            // The phone's own search only fills its box and waits for another tap, so go straight to the results.
+            if (url == null) url = SearchEngines.url(1, "", q);
+            getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (RuntimeException e) {
+            open(new Intent(Intent.ACTION_VIEW, Uri.parse(SearchEngines.url(1, "", q))));
+        }
+    }
+
+    /** A short card that grows with its results, or the whole screen. */
+    void shade(boolean on) {
+        shade = on;
+        if (card == null) card = new Frost(this, 28, 0xE0181430);
+        setBackground(on ? card : full);
+        results.setLayoutParams(on ? new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                : new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        extras.setPadding(0, 0, 0, Ui.dp(getContext(), on ? 10 : 24));
+    }
+
+    @Override protected void onMeasure(int w, int h) {
+        // The shade stops short of the keyboard; its results scroll inside it.
+        if (shade) h = MeasureSpec.makeMeasureSpec(Math.round(getResources().getDisplayMetrics().heightPixels * 0.56f),
+                MeasureSpec.AT_MOST);
+        super.onMeasure(w, h);
+    }
+
+    /** Opened from the search bar on home: just a box and the keyboard, no drawer. Call after reset(). */
+    void searchOnly() {
+        searchOnly = true;
+        filter();
+        search.requestFocus();
+        search.post(new Runnable() {
+            public void run() { imm().showSoftInput(search, 0); }
+        });
+    }
+
+    void reset(boolean keyboard) {
+        searchOnly = false;
+        openFolder = null;
+        spot = null;
+        search.setText("");
+        search.setHint(on("searchWeb") ? "Search phone and web" : "Search phone");
+        filter();
+        results.scrollTo(0, 0);
+        grid.setSelection(0);
+        rise(folderGrid);
+        rise(grid);
+        if (keyboard && mode() == ALL) {
+            search.requestFocus();
+            imm().showSoftInput(search, 0);
+        }
+    }
+
+    void hideKeyboard() {
+        imm().hideSoftInputFromWindow(getWindowToken(), 0);
+        search.clearFocus();
+    }
+
+    private InputMethodManager imm() {
+        return (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+    }
+}

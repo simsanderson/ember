@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#0b0a12;font-family:Roboto,'DejaVu Sans',sans-serif;color:#fff;display:flex;gap:36px;padding:36px;width:max-content}
+.col{text-align:center}.cap{margin-top:14px;color:#b9b4cc;font-size:15px}
+.ph{position:relative;width:384px;height:832px;border-radius:44px;overflow:hidden;border:7px solid #23212e;text-align:left;text-shadow:0 1px 3px #0005}
+.a{position:absolute}.sky{inset:0;background:radial-gradient(circle 310px at 85% 18%,#ff8a5566,#ff8a5500),radial-gradient(circle 350px at 5% 72%,#ff8a554d,#ff8a5500),linear-gradient(#2a2158,#a8486a)}
+.glass{background:#ffffff26;border:1px solid #ffffff26;box-sizing:border-box}
+.ic{display:flex;align-items:center;justify-content:center;border-radius:32%;font-weight:700;text-shadow:none}
+</style><body></body><script>
+function pack(R,w,h,gap){let p=[],sx=Math.min(1,w/h),sy=Math.min(1,h/w);R.forEach((r,i)=>{for(let s=0;;s++){let a=s*.35,d=s*.006*1,x=Math.cos(a-Math.PI/2)*d*sx*1,y=Math.sin(a-Math.PI/2)*d*sy;x*=1;if(p.every(q=>Math.hypot(x-q[0],y-q[1])>=r+q[2]+gap)){p.push([x,y,r]);break}}});
+let l=Math.min(...p.map(c=>c[0]-c[2])),rr=Math.max(...p.map(c=>c[0]+c[2])),t=Math.min(...p.map(c=>c[1]-c[2])),b=Math.max(...p.map(c=>c[1]+c[2])),s=Math.min(1.15,w/(rr-l),h/(b-t));
+return p.map(c=>[w/2+(c[0]-(l+rr)/2)*s,h/2+(c[1]-(t+b)/2)*s,c[2]*s])}
+const G={Messages:['#4f8cff','💬'],Music:['#ff4f8b','♫'],Maps:['#2fbf71','➤'],Camera:['#8b6cff','◉'],Mail:['#ff7a45','✉'],Photos:['#ffc23d','✿'],Bible:['#8a5a3c','✝'],Notes:['#f2b01e','✎'],Weather:['#35b6e8','☀'],Phone:['#27ae60','✆'],Browser:['#3867d6','◎'],Calendar:['#e0524f','22'],Clock:['#5b5f97','◷'],Files:['#4aa3a2','▤'],Drive:['#2d98da','▲'],Settings:['#6c7280','⚙']};
+const icon=(n,s,x='')=>`<div class="ic" style="width:${s}px;height:${s}px;font-size:${s*.45}px;background:linear-gradient(150deg,${G[n][0]},${G[n][0]}bb);${x}">${G[n][1]}</div>`;
+const el=(x,y,w,h,html,st='',c='')=>`<div class="a ${c}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${html}</div>`;
+const status=el(24,12,336,18,'<span>6:42</span><span style="float:right">▾ ▮ 76%</span>','font-size:12px');
+const dots=p=>el(0,724,384,8,`<div style="display:flex;justify-content:center;gap:6px">${[0,1].map(i=>`<div style="height:6px;border-radius:4px;width:${i==p?18:6}px;background:${i==p?'#fff':'#fff6'}"></div>`).join('')}</div>`);
+const dock=el(12,738,360,74,['Phone','Messages','Browser','Camera'].map(n=>icon(n,52)).join('')+'<div class="ic glass" style="width:52px;height:52px;border-radius:18px;font-size:13px;line-height:10px;text-align:center">•••<br>•••</div>','border-radius:32px;display:flex;justify-content:space-around;align-items:center','glass');
+function home(){let apps=['Bible','Music','Messages','Maps','Photos','Mail','Notes','Weather','Calendar'],heat=[1,.88,.74,.64,.55,.48,.42,.36,.32],R=heat.map(h=>34+26*h),top=322,P=pack(R,364,720-top,3);
+let s=el(24,44,340,20,'Good evening · 76% battery','font-size:14px;color:#fffb')+el(24,66,340,80,'6:42','font-size:68px;font-weight:100;line-height:80px')+el(24,146,340,24,'Tuesday, December 22','font-size:17px');
+s+=el(16,190,352,110,`<div style="padding:16px 20px"><div style="font-size:12px;color:#fffb">CALENDAR WIDGET</div><div style="font-size:17px;margin-top:8px">Small group · 7:30 PM</div><div style="font-size:13px;color:#fffb;margin-top:4px">Then: Christmas Eve service, Thu 6:00</div></div>`,'border-radius:24px','glass');
+P.forEach(([x,y,r],i)=>{let n=apps[i],c=G[n][0];s+=el(10+x-r*1.25,top+y-r*1.25,r*2.5,r*2.5,'',`border-radius:50%;background:radial-gradient(circle,${c}${Math.round(34+85*heat[i]).toString(16)},${c}00 70%)`)});
+P.forEach(([x,y,r],i)=>{s+=el(10+x-r,top+y-r,r*2,r*2,icon(apps[i],r*1.3)+`<div style="font-size:11px;margin-top:2px">${apps[i]}</div>`,'display:flex;flex-direction:column;align-items:center;justify-content:center')});
+return s+dots(0)+dock}
+function widgets(){let card=(y,h,t,b)=>el(16,y,352,h,`<div style="padding:16px 20px"><div style="font-size:12px;color:#fffb">${t}</div>${b}</div>`,'border-radius:24px','glass');
+return el(24,52,300,40,'Widgets','font-size:30px;font-weight:300')+card(108,150,'WEATHER WIDGET','<div style="font-size:44px;font-weight:100;margin-top:6px">41°</div><div>Clear tonight · low 29°</div>')+card(268,120,'MUSIC WIDGET','<div style="font-size:17px;margin-top:10px">Come Thou Fount</div><div style="font-size:26px;margin-top:8px;word-spacing:20px">⏮ ▶ ⏭</div>')+card(398,190,'TASKS WIDGET','<div style="line-height:34px;margin-top:8px">○ Finish lesson notes<br>○ Pick up batteries<br>○ Call Mom<br>○ Wrap presents</div>')+el(122,604,140,44,'+  Add widget','border-radius:24px;text-align:center;line-height:42px;font-size:14px','glass')+dots(1)+dock}
+function drawer(){let names=Object.keys(G).sort();let s=el(16,44,352,52,'Search apps','border-radius:28px;line-height:50px;padding-left:22px;font-size:17px;color:#fff8','glass');
+names.forEach((n,i)=>s+=el(8+(i%4)*86,118+Math.floor(i/4)*102,84,90,icon(n,56,'margin:auto')+`<div style="font-size:12px;text-align:center;margin-top:6px">${n}</div>`));
+[...new Set(names.map(n=>n[0]))].forEach((l,i,a)=>s+=el(356,120+i*(660/a.length),24,16,l,'font-size:11px;text-align:center;color:#fffb'));return s}
+[[home(),'Home: most used apps burn biggest',0],[widgets(),'Swipe left: your widgets',0],[drawer(),'Swipe up: all apps and search',1]].forEach(([h,c,d])=>document.body.insertAdjacentHTML('beforeend',`<div class="col"><div class="ph"><div class="a sky"></div>${d?'<div class="a" style="inset:0;background:#0d0b1cf2"></div>':''}${status}${h}</div><div class="cap">${c}</div></div>`));
+</script>

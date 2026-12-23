@@ -1,0 +1,15 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>app.ember</groupId><artifactId>tools</artifactId><version>1</version>
+  <repositories>
+    <repository><id>google</id><url>https://maven.google.com</url></repository>
+  </repositories>
+  <dependencies>
+    <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.14.1</version></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all-instrumented</artifactId><version>14-robolectric-10818077-i7</version></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all-instrumented</artifactId><version>8.0.0_r4-robolectric-r1-i7</version></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all-instrumented</artifactId><version>15-robolectric-12650502-i7</version></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>14-robolectric-10818077</version></dependency>
+  </dependencies>
+</project>

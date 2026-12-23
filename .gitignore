@@ -1,0 +1,14 @@
+# Never commit: the signing key and its password, build output, and local-only values
+*.keystore
+*.jks
+keystore-pass.txt
+crash-hook.txt
+donate-url.txt
+ember-source.zip
+*.apk
+*.apk.sha256
+src/build/
+src/libs/
+src/shots/
+src/render.log
+**/build/

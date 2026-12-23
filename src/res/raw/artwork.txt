@@ -1,0 +1,16 @@
+# Paintings, prints and moody art, hand-picked from github.com/dharmx/walls
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_a_garden_with_a_house_and_trees.jpeg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_a_landscape_with_trees_and_houses.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_flowers_and_a_glass_of_wine.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_flowers_in_a_vase.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_flowers_on_a_surface.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_painting_of_people_in_traditional_clothing.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_pool_with_chairs_and_palm_trees.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/painting/a_stone_archway_with_people_walking_in_front_of_it.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_close_up_of_a_hand.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_large_stone_statues_in_water.png
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_painting_of_a_man_with_a_skull_on_his_head.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_painting_of_a_person_walking_in_a_hallway.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_rocket_launching_in_the_sky.png
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_woman_with_dark_hair.jpg
+https://raw.githubusercontent.com/dharmx/walls/HEAD/centered/a_woman_with_long_hair_and_a_nose_ring.jpg

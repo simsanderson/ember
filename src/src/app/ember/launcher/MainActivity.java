@@ -2995,8 +2995,8 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             repo.prefs.edit().putLong("ghAt", System.currentTimeMillis()).apply();
             Updater.check(this, repo.prefs, new Updater.Checked() {
                 public void got(final GitUpdate.Found f, String problem) {
-                    if (f == null || isDestroyed() || f.version.equals(repo.prefs.getString("ghSeen", ""))) return;
-                    repo.prefs.edit().putString("ghSeen", f.version).apply();
+                    if (f == null || isDestroyed() || f.version.equals(repo.prefs.getString("ghSkip", ""))
+                            || System.currentTimeMillis() < repo.prefs.getLong("ghRemind", 0)) return;
                     Sheet s = new Sheet(MainActivity.this, "Ember " + f.version + " is available");
                     s.item(null, "Download and install", "Android asks you to confirm", new Runnable() {
                         public void run() {
@@ -3008,7 +3008,12 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                             });
                         }
                     });
-                    s.item("Not now", new Runnable() { public void run() { } });
+                    s.item(null, "Remind me in 3 days", "It stays in Settings, Check for updates", new Runnable() {
+                        public void run() { repo.prefs.edit().putLong("ghRemind", System.currentTimeMillis() + 3L * 86400000L).apply(); }
+                    });
+                    s.item(null, "Skip this version", "Ask again only for a newer one", new Runnable() {
+                        public void run() { repo.prefs.edit().putString("ghSkip", f.version).apply(); }
+                    });
                     s.show();
                 }
             });

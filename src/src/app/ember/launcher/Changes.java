@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.3.0", "Update prompts are friendlier: \u201CRemind me in 3 days\u201D or \u201CSkip this version\u201D. Ember also asks Android to install its own updates without a confirmation screen, which Android allows only once Ember has installed an update itself and only on Android 12 or later; otherwise you still see the normal prompt."},
         {"4.2.0", "Updates from GitHub now need no token, because the releases are public. Ember checks about once a day, shows what changed, and installs after Android asks you to confirm. A token is only needed if you point it at a private repository."},
         {"4.1.0", "Updates from GitHub: add a read-only token for your private releases repository in Settings, Help and privacy, and Ember checks the newest release about once a day, shows what changed, and installs it after Android asks you to confirm. The download is checked against its fingerprint and must be Ember at the promised version, signed with the same key."},
         {"4.0.1", "The hold menu on home no longer crowds: icon buttons wrap onto a second row after five, and names can use two lines instead of being cut off."},

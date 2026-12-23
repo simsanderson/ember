@@ -217,6 +217,9 @@ final class Updater {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setAppPackageName(c.getPackageName());
+        if (android.os.Build.VERSION.SDK_INT >= 31) { // after Ember has updated itself once, Android can skip its own confirmation
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        }
         int id = pi.createSession(params);
         PackageInstaller.Session s = pi.openSession(id);
         try {

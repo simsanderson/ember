@@ -909,6 +909,29 @@ public class RenderTest {
     }
 
     @Test @Config(sdk = 34, qualifiers = "w393dp-h851dp-xxhdpi")
+    public void loopingScreensAndDockWidget() throws Exception {
+        android.content.SharedPreferences prefs = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("ember", 0);
+        prefs.edit().putInt("screens", 2).putBoolean("wrapPages", true).putInt("dockInfo", 1).apply();
+        act = Robolectric.buildActivity(MainActivity.class).setup().visible().get();
+        settle();
+        Pager pager = (Pager) get(act, "pager");
+        assertTrue(pager.wrap);
+        pager.go(pager.last(), false); settle();
+        assertTrue(pager.page > 0 && pager.page == pager.last());
+        pager.wrapAround(1); settle();
+        assertEquals(0, pager.page);
+        pager.wrapAround(-1); settle();
+        assertEquals(pager.last(), pager.page);
+        pager.wrap = false;
+        pager.wrapAround(1); settle();
+        assertEquals(pager.last(), pager.page); // off means off
+        TextView info = (TextView) get(act, "dockInfo");
+        assertNotNull(info);
+        assertTrue(info.getText().toString().contains("\n"));
+        shot(act.getWindow().getDecorView(), "dock-info");
+    }
+
+    @Test @Config(sdk = 34, qualifiers = "w393dp-h851dp-xxhdpi")
     public void liveIconsAndCovers() throws Exception {
         act = Robolectric.buildActivity(MainActivity.class).setup().visible().get();
         settle();

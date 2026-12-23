@@ -245,6 +245,23 @@ final class DrawerView extends LinearLayout {
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, Ui.dp(getContext(), 6), 0, 0);
             box.addView(t, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            TextView note = Ui.text(getContext(), "", 10, Ui.DIM);
+            note.setMaxLines(2);
+            note.setEllipsize(TextUtils.TruncateAt.END);
+            note.setGravity(Gravity.CENTER);
+            note.setVisibility(GONE);
+            box.addView(note, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
+        TextView line = (TextView) box.getChildAt(2);
+        List<Dots.Note> waiting = repo.prefs.getBoolean("noteLines", false) && repo.prefs.getBoolean("previews", true)
+                ? Dots.notes(a) : java.util.Collections.<Dots.Note>emptyList();
+        if (waiting.isEmpty()) {
+            line.setVisibility(GONE);
+        } else {
+            Dots.Note n = waiting.get(0);
+            String said = (n.title == null || n.title.isEmpty() ? "" : n.title + ": ") + (n.text == null ? "" : n.text);
+            line.setText(said.replace('\n', ' ').trim());
+            line.setVisibility(said.trim().isEmpty() ? GONE : VISIBLE);
         }
         String initial = a.label.isEmpty() ? "#" : a.label.substring(0, 1).toUpperCase(Locale.getDefault());
         if (!Character.isLetter(initial.charAt(0))) initial = "#";

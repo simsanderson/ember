@@ -441,6 +441,7 @@ public final class SettingsActivity extends Activity {
         toggle("Live calendar and clock icons", "The calendar shows today's date and the clock shows the time", "liveIcons", true);
         cycle("Folder cover", "folderCover", 0, FolderIcon.COVERS, new int[] {0, 1, 2, 3});
         cycle("Folders open as", "folderOpen", 0, new String[] {"A card by the icon", "The whole screen"}, new int[] {0, 1});
+        cycle("Dock widget", "dockInfo", 0, new String[] {"None", "Time and date", "Battery", "Next event"}, new int[] {0, 1, 2, 3});
         cycle("Dock style", "dockStyle", 0, new String[] {"Frosted glass", "No background", "Solid"}, new int[] {0, 1, 2});
         cycle("Dock corners", "dockCorners", 2, new String[] {"Square", "Soft", "Round"}, new int[] {0, 1, 2});
         cycle("Dock", "dockMode", 0, new String[] {"Always there", "Hidden until I swipe up from the bottom", "A taskbar when unfolded"}, new int[] {0, 1, 2});
@@ -595,6 +596,7 @@ public final class SettingsActivity extends Activity {
             public void run() { history(); }
         });
         heading("FOLDING PHONE");
+        toggle("Loop around the screens", "Swipe past the last screen to come back to the first, and the other way", "wrapPages", false);
         toggle("Two pages side by side", "When the phone is open", "sideBySide", true);
         final boolean split = Layouts.separate(prefs);
         row("Folded and open layouts", split ? "Each screen keeps its own home, dock, pages and widgets. You're editing the "
@@ -707,6 +709,7 @@ public final class SettingsActivity extends Activity {
             }
         });
         toggle("Count on the badge", "A number instead of a dot", "badgeCounts", false);
+        toggle("Latest message under app names", "In the app drawer, a short line of what is waiting. Uses Messages in the hold menu, below", "noteLines", false);
         toggle("Messages in the hold menu", "Hold an app to read what's waiting", "previews", true);
 
         heading("NOTIFICATION DIGEST");

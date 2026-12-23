@@ -61,6 +61,7 @@ final class Pager extends ViewGroup {
 
     /** The screen that is the n-th one on show. */
     private int childOf(int n) {
+        n = Math.max(0, n);
         int seen = 0;
         for (int k = 0; k < getChildCount(); k++) {
             if (off(k)) continue;
@@ -243,7 +244,32 @@ final class Pager extends ViewGroup {
         lastX = e.getX();
     }
 
+    /** Set from Settings: swiping past either end comes round to the other. */
+    boolean wrap;
+    private boolean wrapping;
+
+    private boolean wrapOn() { return wrap && count() - shown() >= 1; }
+
+    /** Slides off one end and in from the other. dir 1 goes from the last screen to the first, -1 the other way. */
+    void wrapAround(final int dir) {
+        if (wrapping || !wrapOn() || getWidth() == 0) return;
+        final int target = dir > 0 ? childOf(0) : last();
+        wrapping = true;
+        scroller.forceFinished(true);
+        final float shift = dir * wide() * 0.12f;
+        animate().alpha(0).translationX(-shift).setDuration(Ui.ms(110)).withEndAction(new Runnable() {
+            public void run() {
+                go(target, false);
+                setTranslationX(shift);
+                animate().alpha(1).translationX(0).setDuration(Ui.ms(220)).withEndAction(new Runnable() {
+                    public void run() { wrapping = false; }
+                }).start();
+            }
+        }).start();
+    }
+
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (wrapping) return true;
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) start(e);
         velocity.addMovement(e);
         if (e.getActionMasked() == MotionEvent.ACTION_MOVE) decide(e);
@@ -252,6 +278,7 @@ final class Pager extends ViewGroup {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
+        if (wrapping) return true;
         if (action == MotionEvent.ACTION_DOWN) {
             // Only reached here directly when no child took the touch.
             postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
@@ -262,8 +289,10 @@ final class Pager extends ViewGroup {
         if (action == MotionEvent.ACTION_MOVE) {
             decide(e);
             if (mode == 1) {
-                int max = Math.max(0, count() - shown()) * wide();
-                scrollTo(Math.max(0, Math.min(max, getScrollX() + Math.round(lastX - e.getX()))), 0);
+                int max = Math.max(0, count() - shown()) * wide(), cur = getScrollX(), lim = wrapOn() ? wide() / 4 : 0;
+                float d = lastX - e.getX();
+                if (lim > 0 && ((cur <= 0 && d < 0) || (cur >= max && d > 0))) d *= 0.45f; // the end gives a little, like a rubber band
+                scrollTo(Math.max(-lim, Math.min(max + lim, cur + Math.round(d))), 0);
                 lastX = e.getX();
             }
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
@@ -284,6 +313,14 @@ final class Pager extends ViewGroup {
             }
             if (mode == 1) {
                 float vx = velocity.getXVelocity();
+                int top = Math.max(0, count() - shown()) * wide(), at = getScrollX();
+                int over = at > top ? at - top : at < 0 ? -at : 0;
+                boolean flung = Math.abs(vx) > Ui.dp(getContext(), 400) && over > wide() * 0.03f;
+                if (wrapOn() && over > 0 && (over > wide() * 0.12f || flung)) {
+                    wrapAround(at > top ? 1 : -1);
+                    mode = 3;
+                    return true;
+                }
                 int p = Math.abs(vx) > Ui.dp(getContext(), 400) ? neighbour(page, vx < 0 ? 1 : -1)
                         : childOf(Math.round(getScrollX() / (float) Math.max(1, wide())));
                 go(p, true);

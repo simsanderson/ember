@@ -1274,6 +1274,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         if (searchBar != null) searchBar.setVisibility(repo.prefs.getBoolean("homeSearch", true) ? View.VISIBLE : View.GONE);
         if (widgets != null) widgets.schedule();
         drawAgenda();
+        updateDockInfo();
         drawRain();
         drawAlarm();
         styleHeader();
@@ -1563,6 +1564,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
     }
 
     private void applyLook() {
+        pager.wrap = repo.prefs.getBoolean("wrapPages", false);
         homeLayout();
         if (pager.getChildCount() > 1) applyScreens();
         dockLayout();
@@ -1996,8 +1998,47 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         }
     };
 
+    private TextView dockInfo;
+    private String dockEvent = "";
+
+    /** The dock's own small widget: the time and date, the battery, or the next calendar event. */
+    private void updateDockInfo() {
+        int kind = repo.prefs.getInt("dockInfo", 0);
+        if (dockInfo == null || kind == 0) return;
+        if (kind == 1) {
+            java.util.Date now = new java.util.Date();
+            dockInfo.setText(android.text.format.DateFormat.getTimeFormat(this).format(now) + "\n"
+                    + new java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(now));
+        } else if (kind == 2) {
+            BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+            int level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            dockInfo.setText((level > 0 ? level + "%" : "Battery") + "\n" + (bm.isCharging() ? "Charging" : "On battery"));
+        } else {
+            dockInfo.setText(dockEvent.isEmpty() ? (Agenda.allowed(this) ? "No events\nsoon" : "Calendar\nnot allowed") : dockEvent);
+            if (!Agenda.allowed(this)) return;
+            net.execute(new Runnable() {
+                public void run() {
+                    String text = "";
+                    try {
+                        List<Agenda.Event> next = Agenda.upcoming(MainActivity.this, 1);
+                        if (!next.isEmpty()) text = next.get(0).text.replace(" \u00B7 ", "\n");
+                    } catch (RuntimeException ignored) { }
+                    final String found = text;
+                    main.post(new Runnable() {
+                        public void run() {
+                            if (isDestroyed() || found.equals(dockEvent)) return;
+                            dockEvent = found;
+                            if (dockInfo != null) dockInfo.setText(found.isEmpty() ? "No events\nsoon" : found);
+                        }
+                    });
+                }
+            });
+        }
+    }
+
     private void drawDock() {
         dock.removeAllViews();
+        dockInfo = null;
         boolean showDock = repo.prefs.getBoolean("dockShow", true);
         dock.setVisibility(showDock && (!dockFloat() || dockUp) ? View.VISIBLE : View.GONE);
         if (!showDock) return;
@@ -2005,6 +2046,26 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         if (repo.prefs.getInt("dockMode", 0) == 2 && builtOpen && pager.span == 2) most = Math.max(most, 8); // a taskbar on the big screen
         java.util.Set<String> hidden = repo.focused();
         hidden.addAll(repo.set("privateApps"));
+        final int infoKind = repo.prefs.getInt("dockInfo", 0);
+        if (infoKind != 0) {
+            dockInfo = Ui.text(this, "", 12, Ui.INK);
+            dockInfo.setGravity(Gravity.CENTER);
+            dockInfo.setMaxLines(3);
+            dockInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            dockInfo.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+            dockInfo.setBackground(Ui.ripple(Ui.glass(this, 18)));
+            dockInfo.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    try {
+                        if (infoKind == 1) start(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS));
+                        else if (infoKind == 2) start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+                        else start(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time")));
+                    } catch (RuntimeException ignored) { }
+                }
+            });
+            dock.addView(dockInfo, new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1.7f));
+            updateDockInfo();
+        }
         for (String key : repo.dock()) {
             final AppInfo a = repo.get(key);
             if (a == null || hidden.contains(key) || placed >= most) continue;

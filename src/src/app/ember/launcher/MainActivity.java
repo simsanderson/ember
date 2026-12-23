@@ -2990,7 +2990,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
     /** Once a day, looks at the address given in Settings for a newer version. */
     private void checkUpdate() {
-        if (!Updater.token(this).isEmpty() && repo.prefs.getBoolean("ghAuto", true)) { // releases on GitHub come first
+        if (repo.prefs.getString("updateUrl", "").isEmpty() && repo.prefs.getBoolean("ghAuto", true)) { // releases on GitHub, unless an address of your own is set
             if (System.currentTimeMillis() - repo.prefs.getLong("ghAt", 0) < 20L * 3600000L) return;
             repo.prefs.edit().putLong("ghAt", System.currentTimeMillis()).apply();
             Updater.check(this, repo.prefs, new Updater.Checked() {

@@ -11,6 +11,7 @@ music bar), calendar events, contacts, file names, folders, notes, settings and 
 |---|---|---|
 | Weather and rain warning | Your location, rounded to about 1 km | open-meteo.com, and your phone's geocoding service for the town name |
 | Picture backgrounds | An ordinary download request (your IP address, and the search words for a Wallhaven or museum source). With "Get the next one ahead" on, the following picture is downloaded in advance | GitHub, Wallhaven, the Art Institute of Chicago or The Met, whichever sources you tick |
+| Update check | An ordinary request to GitHub about once a day (your IP address and the repository name), unless turned off in Settings. Nothing is installed without your confirmation | GitHub |
 | AI folder sorting | App names and package ids | OpenRouter and the model you choose, using your key |
 | Crash reports, only if you tap "Send it to the developer" after a crash or set Settings to "Always" | The crash text, Ember's version and your phone's make and model. No apps, names or locations | The developer's Discord channel |
 | Currency in search, if you turn it on | The two currency codes you typed (such as USD and EUR) | frankfurter.app, which serves European Central Bank rates |

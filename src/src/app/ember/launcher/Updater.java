@@ -98,11 +98,8 @@ final class Updater {
 
     /** Looks at the latest release. */
     static void check(final Context c, final SharedPreferences p, final Checked cb) {
-        final String token = token(c), repo = repo(p), have = versionName(c);
-        if (token.isEmpty()) {
-            cb.got(null, "Add a GitHub access token first");
-            return;
-        }
+        final String stored = token(c), repo = repo(p), have = versionName(c);
+        final String token = stored.isEmpty() ? null : stored; // a public repository needs none
         new Thread() {
             @Override public void run() {
                 GitUpdate.Found found = null;
@@ -113,7 +110,7 @@ final class Updater {
                         int code = h.getResponseCode();
                         if (code == 401) problem = "GitHub didn't accept the token";
                         else if (code == 403 || code == 429) problem = "GitHub is limiting requests. Try again later";
-                        else if (code == 404) problem = "No release found. Check the repository name, and that the token can read it";
+                        else if (code == 404) problem = "No release found. Check the repository name. A private repository also needs a token that can read it";
                         else if (code != 200) problem = "GitHub error " + code;
                         else {
                             GitUpdate.Found f = GitUpdate.parse(new String(read(h.getInputStream(), 400000), "UTF-8"), repo);
@@ -182,7 +179,7 @@ final class Updater {
             return;
         }
         busy = true;
-        final String token = token(c);
+        final String stored = token(c), token = stored.isEmpty() ? null : stored;
         new Thread() {
             @Override public void run() {
                 String problem = null;

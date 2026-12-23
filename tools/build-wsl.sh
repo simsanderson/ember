@@ -10,7 +10,7 @@ mkdir -p "$work/libs"
 find "$work" -mindepth 1 -maxdepth 1 ! -name libs ! -name build -exec rm -rf {} +
 (cd "$src" && tar cf - --exclude=./build --exclude=./libs --exclude=./ember-*.apk --exclude=./shots .) | tar xf - -C "$work"
 # the crash-report address stays outside the source folder; put it in %USERPROFILE%\.claude\secrets\ember-crash-webhook.txt
-hookfile=/mnt/c/Users/simsa/.claude/secrets/ember-crash-webhook.txt
+hookfile="${EMBER_CRASH_HOOK_FILE:-/mnt/c/Users/$USER/.claude/secrets/ember-crash-webhook.txt}"
 if [ -f "$hookfile" ]; then cp "$hookfile" "$work/crash-hook.txt"; else echo "No crash-report address set: this build can't send crash reports"; fi
 cp "$deps/android-all-14-robolectric-10818077.jar" "$work/libs/android-all.jar"
 cd "$work"

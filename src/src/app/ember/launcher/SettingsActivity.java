@@ -963,7 +963,7 @@ public final class SettingsActivity extends Activity {
             public void run() { Changes.show(SettingsActivity.this, ""); }
         });
         heading("UPDATES FROM GITHUB");
-        row("GitHub repository", "The private repository whose releases hold new versions", Updater.repo(prefs), new Runnable() {
+        row("GitHub repository", "Whose releases hold new versions", Updater.repo(prefs), new Runnable() {
             public void run() {
                 Picker.ask(SettingsActivity.this, "owner/name", Updater.repo(prefs), new Picker.Text() {
                     public void entered(String text) {
@@ -979,14 +979,14 @@ public final class SettingsActivity extends Activity {
             }
         });
         final String ghToken = Updater.token(this);
-        row("GitHub access token", ghToken.isEmpty() ? "A read-only token for just that repository (Contents: read). Kept on this phone, left out of backups"
-                : "Kept on this phone, left out of backups", ghToken.isEmpty() ? "Add" : "\u2026" + ghToken.substring(Math.max(0, ghToken.length() - 4)), new Runnable() {
+        row("GitHub access token", ghToken.isEmpty() ? "Only needed if the repository is private. Read-only, for just that repository. Kept on this phone, left out of backups"
+                : "Kept on this phone, left out of backups", ghToken.isEmpty() ? "None" : "\u2026" + ghToken.substring(Math.max(0, ghToken.length() - 4)), new Runnable() {
             public void run() { askToken(); }
         });
         row("Check for updates", "Looks at the newest release now", null, new Runnable() {
             public void run() { checkGithub(); }
         });
-        toggle("Check automatically", "About once a day when Ember opens, and asks before installing anything", "ghAuto", true);
+        toggle("Check automatically", "About once a day when Ember opens. Contacts github.com, and asks before installing anything", "ghAuto", true);
         row("Update address", prefs.getString("updateUrl", "").isEmpty() ? "Optional. A web file: newest version on the first line, download address on the second"
                 : prefs.getString("updateUrl", ""), null, new Runnable() {
             public void run() {

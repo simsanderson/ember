@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.2.0", "Updates from GitHub now need no token, because the releases are public. Ember checks about once a day, shows what changed, and installs after Android asks you to confirm. A token is only needed if you point it at a private repository."},
         {"4.1.0", "Updates from GitHub: add a read-only token for your private releases repository in Settings, Help and privacy, and Ember checks the newest release about once a day, shows what changed, and installs it after Android asks you to confirm. The download is checked against its fingerprint and must be Ember at the promised version, signed with the same key."},
         {"4.0.1", "The hold menu on home no longer crowds: icon buttons wrap onto a second row after five, and names can use two lines instead of being cut off."},
         {"4.0.0", "Version numbers now follow the standard major.minor.patch pattern: a patch (4.0.1) is only fixes, a minor (4.1.0) adds features, a major (5.0.0) is a big change. Nothing else is different from 3.61."},

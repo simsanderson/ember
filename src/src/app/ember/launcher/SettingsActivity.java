@@ -709,7 +709,7 @@ public final class SettingsActivity extends Activity {
             }
         });
         toggle("Count on the badge", "A number instead of a dot", "badgeCounts", false);
-        toggle("Latest message under app names", "In the app drawer, a short line of what is waiting. Uses Messages in the hold menu, below", "noteLines", false);
+        toggle("Latest message under app names", "A short line of what is waiting, under the name on the home screen and in the app drawer. Uses Messages in the hold menu, below", "noteLines", false);
         toggle("Messages in the hold menu", "Hold an app to read what's waiting", "previews", true);
 
         heading("NOTIFICATION DIGEST");

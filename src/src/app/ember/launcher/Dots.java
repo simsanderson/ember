@@ -174,7 +174,40 @@ public final class Dots extends NotificationListenerService {
         });
     }
 
+    /** What the newest waiting notification of an app says, or "" when the setting is off or nothing is waiting. */
+    static String line(android.content.SharedPreferences prefs, AppInfo a) {
+        if (a == null || !prefs.getBoolean("noteLines", false) || !prefs.getBoolean("previews", true)) return "";
+        java.util.List<Note> waiting = notes(a);
+        if (waiting.isEmpty()) return "";
+        Note n = waiting.get(0);
+        return ((n.title == null || n.title.isEmpty() ? "" : n.title + ": ") + (n.text == null ? "" : n.text)).replace('\n', ' ').trim();
+    }
+
+    /** The small grey line under an icon's name on the home screen. It follows the notifications by itself. */
+    static final class NoteLine extends android.widget.TextView {
+        private final AppInfo app;
+        private final android.content.SharedPreferences prefs;
+        NoteLine(Context c, AppInfo a, android.content.SharedPreferences p) {
+            super(c);
+            app = a;
+            prefs = p;
+            setTextSize(10);
+            setTextColor(Ui.DIM);
+            setMaxLines(2);
+            setEllipsize(android.text.TextUtils.TruncateAt.END);
+            setGravity(android.view.Gravity.CENTER);
+            refresh();
+        }
+        void refresh() {
+            String t = line(prefs, app);
+            if (!t.contentEquals(getText())) setText(t);
+            int want = t.isEmpty() ? GONE : VISIBLE;
+            if (getVisibility() != want) setVisibility(want);
+        }
+    }
+
     static void redraw(View v) {
+        if (v instanceof NoteLine) ((NoteLine) v).refresh();
         v.invalidate();
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;

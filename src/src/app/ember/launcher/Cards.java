@@ -88,6 +88,10 @@ final class Cards {
         name.setGravity(Gravity.CENTER);
         name.setPadding(Ui.dp(a, 2), Ui.dp(a, 4), Ui.dp(a, 2), 0);
         box.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        if (type.equals("app")) {
+            AppInfo shown = repo.get(s.optString("key"));
+            if (shown != null) box.addView(new Dots.NoteLine(a, shown, repo.prefs), new LinearLayout.LayoutParams(-1, -2));
+        }
         box.setContentDescription(label);
         Ui.springy(box);
         return box;

@@ -334,6 +334,8 @@ public final class SettingsActivity extends Activity {
         return spec;
     }
 
+    private boolean helpMore;
+
     private void draw() {
         final int y = scroll.getScrollY();
         list.removeAllViews();
@@ -958,17 +960,33 @@ public final class SettingsActivity extends Activity {
                 public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Secrets.DONATE_URL))); }
             });
         }
-        row("Restart home", "Rebuilds home from scratch if a change didn't show", null, new Runnable() {
-            public void run() {
-                restored = true;
-                startActivity(new Intent(SettingsActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-                finish();
-            }
-        });
         row("What's new", "What changed in the latest versions", null, new Runnable() {
             public void run() { Changes.show(SettingsActivity.this, ""); }
         });
-        heading("UPDATES FROM GITHUB");
+        heading("UPDATES");
+        row("Check for updates", "Looks at the newest release now", null, new Runnable() {
+            public void run() { checkGithub(); }
+        });
+        toggle("Check automatically", "About once a day when Ember opens. Contacts github.com, and asks before installing anything", "ghAuto", true);
+        row("How to use Ember", "Every gesture, menu and search trick in one place", null, new Runnable() {
+            public void run() { Guide.show(SettingsActivity.this); }
+        });
+        row("Privacy", "What stays on your phone and what leaves it", null, new Runnable() {
+            public void run() { privacy(); }
+        });
+        if (CrashLog.canSend()) {
+            cycle("Send crash reports", "crashShare", 0, new String[] {"Ask me", "Always", "Never"}, new int[] {0, 1, 2});
+        }
+        if (!CrashLog.read(this).isEmpty()) {
+            row("Copy the last crash report", "Stays on this phone until you paste it somewhere", null, new Runnable() {
+                public void run() { CrashLog.copy(SettingsActivity.this); }
+            });
+        }
+        row("More options", helpMore ? "Hide the rarely needed ones" : "Update source, restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
+            public void run() { helpMore = !helpMore; draw(); }
+        });
+        if (helpMore) {
+            heading("RARELY NEEDED");
         row("GitHub repository", "Whose releases hold new versions", Updater.repo(prefs), new Runnable() {
             public void run() {
                 Picker.ask(SettingsActivity.this, "owner/name", Updater.repo(prefs), new Picker.Text() {
@@ -989,10 +1007,6 @@ public final class SettingsActivity extends Activity {
                 : "Kept on this phone, left out of backups", ghToken.isEmpty() ? "None" : "\u2026" + ghToken.substring(Math.max(0, ghToken.length() - 4)), new Runnable() {
             public void run() { askToken(); }
         });
-        row("Check for updates", "Looks at the newest release now", null, new Runnable() {
-            public void run() { checkGithub(); }
-        });
-        toggle("Check automatically", "About once a day when Ember opens. Contacts github.com, and asks before installing anything", "ghAuto", true);
         row("Update address", prefs.getString("updateUrl", "").isEmpty() ? "Optional. A web file: newest version on the first line, download address on the second"
                 : prefs.getString("updateUrl", ""), null, new Runnable() {
             public void run() {
@@ -1009,8 +1023,12 @@ public final class SettingsActivity extends Activity {
                 });
             }
         });
-        row("How to use Ember", "Every gesture, menu and search trick in one place", null, new Runnable() {
-            public void run() { Guide.show(SettingsActivity.this); }
+        row("Restart home", "Rebuilds home from scratch if a change didn't show", null, new Runnable() {
+            public void run() {
+                restored = true;
+                startActivity(new Intent(SettingsActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                finish();
+            }
         });
         row("Run setup again", null, null, new Runnable() {
             public void run() { Setup.show(SettingsActivity.this, prefs, new Runnable() { public void run() { draw(); } }); }
@@ -1030,16 +1048,6 @@ public final class SettingsActivity extends Activity {
                 }
             });
         }
-        row("Privacy", "What stays on your phone and what leaves it", null, new Runnable() {
-            public void run() { privacy(); }
-        });
-        if (CrashLog.canSend()) {
-            cycle("Send crash reports", "crashShare", 0, new String[] {"Ask me", "Always", "Never"}, new int[] {0, 1, 2});
-        }
-        if (!CrashLog.read(this).isEmpty()) {
-            row("Copy the last crash report", "Stays on this phone until you paste it somewhere", null, new Runnable() {
-                public void run() { CrashLog.copy(SettingsActivity.this); }
-            });
         }
         heading("IF A SWITCH IS GREYED OUT");
         row("Allow restricted settings", "Open App info, tap \u22EE, choose Allow restricted settings, then try again", null, new Runnable() {

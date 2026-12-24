@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.5.3", "Removed the old Update address option. Updates come from GitHub only."},
         {"4.5.2", "Help and privacy is tidier: What's new, Check for updates, How to use Ember, Privacy and crash reports stay on top. The update source, GitHub token, Restart home, Run setup again and Send a test report moved under More options."},
         {"4.5.1", "The latest message line under app names now shows on the home screen too, not only in the app drawer."},
         {"4.5.0", "Three things other launchers do: swipe past the last screen to loop round to the first (Settings, Home screen, Loop around the screens), a small widget at the left of the dock showing the time and date, the battery or your next event (Settings, Look, Dock widget), and a line of the latest waiting message under app names in the drawer (Settings, Info on home, Latest message under app names)."},

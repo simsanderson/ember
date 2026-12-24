@@ -3059,9 +3059,9 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         Changes.show(this, seen);
     }
 
-    /** Once a day, looks at the address given in Settings for a newer version. */
+    /** Once a day, looks at the GitHub releases for a newer version. */
     private void checkUpdate() {
-        if (repo.prefs.getString("updateUrl", "").isEmpty() && repo.prefs.getBoolean("ghAuto", true)) { // releases on GitHub, unless an address of your own is set
+        if (repo.prefs.getBoolean("ghAuto", true)) {
             if (System.currentTimeMillis() - repo.prefs.getLong("ghAt", 0) < 20L * 3600000L) return;
             repo.prefs.edit().putLong("ghAt", System.currentTimeMillis()).apply();
             Updater.check(this, repo.prefs, new Updater.Checked() {
@@ -3090,30 +3090,6 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             });
             return;
         }
-        final String address = repo.prefs.getString("updateUrl", "");
-        if (!address.startsWith("https://")) return;
-        long last = repo.prefs.getLong("updateAt", 0);
-        if (System.currentTimeMillis() - last < 20L * 3600000L) return;
-        repo.prefs.edit().putLong("updateAt", System.currentTimeMillis()).apply();
-        net.execute(new Runnable() {
-            public void run() {
-                final String[] found = Update.parse(Daily.fetch(address, 2000));
-                if (found == null || !Update.newer(versionName(), found[0])) return;
-                if (found[0].equals(repo.prefs.getString("updateSeen", ""))) return;
-                repo.prefs.edit().putString("updateSeen", found[0]).apply();
-                main.post(new Runnable() {
-                    public void run() {
-                        if (isDestroyed()) return;
-                        Sheet s = new Sheet(MainActivity.this, "Ember " + found[0] + " is available");
-                        s.item(null, "Download", "Opens " + found[1], new Runnable() {
-                            public void run() { start(new Intent(Intent.ACTION_VIEW, Uri.parse(found[1]))); }
-                        });
-                        s.item("Not now", new Runnable() { public void run() { } });
-                        s.show();
-                    }
-                });
-            }
-        });
     }
 
     private void crashNotice() {

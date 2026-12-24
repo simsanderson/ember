@@ -982,7 +982,7 @@ public final class SettingsActivity extends Activity {
                 public void run() { CrashLog.copy(SettingsActivity.this); }
             });
         }
-        row("More options", helpMore ? "Hide the rarely needed ones" : "Update source, restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
+        row("More options", helpMore ? "Hide the rarely needed ones" : "GitHub address, restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
             public void run() { helpMore = !helpMore; draw(); }
         });
         if (helpMore) {
@@ -1006,22 +1006,6 @@ public final class SettingsActivity extends Activity {
         row("GitHub access token", ghToken.isEmpty() ? "Only needed if the repository is private. Read-only, for just that repository. Kept on this phone, left out of backups"
                 : "Kept on this phone, left out of backups", ghToken.isEmpty() ? "None" : "\u2026" + ghToken.substring(Math.max(0, ghToken.length() - 4)), new Runnable() {
             public void run() { askToken(); }
-        });
-        row("Update address", prefs.getString("updateUrl", "").isEmpty() ? "Optional. A web file: newest version on the first line, download address on the second"
-                : prefs.getString("updateUrl", ""), null, new Runnable() {
-            public void run() {
-                Picker.ask(SettingsActivity.this, "Address of the version file (https://\u2026, empty turns it off)", prefs.getString("updateUrl", ""), new Picker.Text() {
-                    public void entered(String text) {
-                        String t = text.trim();
-                        if (!t.isEmpty() && !t.startsWith("https://")) {
-                            Toast.makeText(SettingsActivity.this, "It has to start with https://", Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        prefs.edit().putString("updateUrl", t).remove("updateAt").remove("updateSeen").apply();
-                        draw();
-                    }
-                });
-            }
         });
         row("Restart home", "Rebuilds home from scratch if a change didn't show", null, new Runnable() {
             public void run() {

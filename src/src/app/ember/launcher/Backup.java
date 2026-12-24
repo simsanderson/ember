@@ -14,7 +14,7 @@ import java.util.Set;
 /** Writes folders, dock, built widgets and settings to a file, and reads them back. */
 final class Backup {
     /** A copy to hand to someone else: leaves out the people and searches that are yours. */
-    private static final String[] DEVICE_KEYS = {"autoBackupTree", "autoBackupAt", "updateUrl", "ghRepo", "ghAt", "ghSeen", "ghSkip", "ghRemind", "sayUrl", "webShortcuts", "crashShare"};
+    private static final String[] DEVICE_KEYS = {"autoBackupTree", "autoBackupAt", "ghRepo", "ghAt", "ghSeen", "ghSkip", "ghRemind", "sayUrl", "webShortcuts", "crashShare"};
 
     static String share(SharedPreferences prefs) throws JSONException {
         JSONObject all = new JSONObject(write(prefs));

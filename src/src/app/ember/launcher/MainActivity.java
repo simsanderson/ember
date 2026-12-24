@@ -2401,7 +2401,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         } catch (RuntimeException ignored) { }
 
         final boolean onHome = repo.homePins().contains(a.key);
-        s.tile(Glyph.PIN, onHome ? "Unpin" : "Keep", new Runnable() {
+        s.tile(Glyph.PIN, onHome ? "Unpin" : "Pin", new Runnable() {
             public void run() {
                 if (onHome) { undoable(a.label); unpinHome(a.key); } else { repo.setHidden(a.key, false); pinHome(a.key); }
             }
@@ -2895,7 +2895,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         final String id = folder.key.substring(7);
         Sheet s = new Sheet(this, folder.label).beside(v);
         final boolean onHome = repo.homePins().contains(folder.key);
-        s.tile(Glyph.PIN, onHome ? "Unpin" : "Keep", new Runnable() {
+        s.tile(Glyph.PIN, onHome ? "Unpin" : "Pin", new Runnable() {
             public void run() {
                 if (onHome) { undoable(folder.label); unpinHome(folder.key); } else folderToHome(id);
             }
@@ -2959,7 +2959,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 if (keys.isEmpty()) return;
                 Sheet s = new Sheet(MainActivity.this, keys.size() == 1 ? "1 app" : keys.size() + " apps");
                 s.item("Move to a folder", new Runnable() { public void run() { moveAll(keys); } });
-                s.item("Keep on home", new Runnable() {
+                s.item("Pin to home", new Runnable() {
                     public void run() {
                         List<String> pins = repo.homePins();
                         for (String k : keys) {

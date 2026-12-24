@@ -1424,7 +1424,7 @@ public class RenderTest {
         ShadowDialog.reset();
         drag.start(map.get("Claude"), cluster.getChildAt(1));
         drag.end(); settle();
-        assertTrue(hasText(ShadowDialog.getLatestDialog().getWindow().getDecorView(), "Keep"));
+        assertTrue(hasText(ShadowDialog.getLatestDialog().getWindow().getDecorView(), "Pin"));
 
         // Pictures change as often as asked.
         Walls walls = (Walls) get(act, "walls");

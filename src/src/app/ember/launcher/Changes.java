@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.12.2", "Pinning an app to home is easier to find: hold an app and tap Pin (it was called Keep). Pinned apps come first on home, then your most used. Selecting several apps in the drawer offers Pin to home too."},
         {"4.12.1", "The NASA and museum collections are gone too, so Portrait nature is the only collection besides your Favourites and anything you add yourself. It is ticked for you after this update."},
         {"4.12.0", "Pictures now fit a phone: the old repository collections (mostly wide landscapes) are gone, and a new Portrait nature collection of 160 tall pictures is the default. Museum and NASA pictures and your own sources stay. Black and white pictures is gone from Settings, Background."},
         {"4.11.4", "Picture sources: removed Sports cars, Portraits of well-known people, Soft tones, both flower sources, Imaginary creatures, Illustrated portraits and Doraemon. Wildlife photos stays."},

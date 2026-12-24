@@ -706,10 +706,10 @@ final class AppRepo {
         return sb.toString();
     }
 
-    /** Folder id to apps. "New" first, then A to Z, with "Other" last. */
+    /** Folder id to apps. "New" first, then A to Z (or busiest first), with "Other" last. */
     Map<String, List<AppInfo>> folders(final Map<String, Double> scores) {
         Map<String, List<AppInfo>> by = new HashMap<String, List<AppInfo>>();
-        List<String> mine = customFolders();
+        final List<String> mine = customFolders();
         for (String f : mine) by.put(f, new ArrayList<AppInfo>());
         List<AppInfo> fresh = new ArrayList<AppInfo>();
         for (AppInfo a : visible()) {
@@ -739,10 +739,17 @@ final class AppRepo {
         }
         Map<String, List<AppInfo>> out = new java.util.LinkedHashMap<String, List<AppInfo>>();
         if (!fresh.isEmpty()) out.put("New", fresh);
+        final boolean byUse = prefs.getInt("folderOrder", 0) == 1;
         List<String> names = new ArrayList<String>(by.keySet());
         Collections.sort(names, new Comparator<String>() {
             public int compare(String a, String b) {
                 if (a.equals("Other") != b.equals("Other")) return a.equals("Other") ? 1 : -1; // Other goes last
+                if (byUse) {
+                    boolean ma = mine.contains(a), mb = mine.contains(b);
+                    if (ma != mb) return ma ? -1 : 1; // your own folders first
+                    int c = Double.compare(weight.get(b), weight.get(a));
+                    if (c != 0) return c;
+                }
                 return a.compareToIgnoreCase(b);
             }
         });

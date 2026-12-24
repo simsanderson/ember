@@ -199,6 +199,18 @@ final class Walls {
                 .putLong("wallDay", 0).remove("plainFrom").apply();
     }
 
+    /** Ticks every listed source, or leaves just the default one. */
+    void all(boolean on) {
+        List<String> now = new ArrayList<String>();
+        if (on) {
+            now.addAll(mine());
+            for (Source s : SOURCES) if (!now.contains(s.spec)) now.add(s.spec);
+        } else {
+            now.add(DEFAULT);
+        }
+        use(now);
+    }
+
     /** Ordinary space photos, for the one-tap plain backdrop. */
     static final String PLAIN = "makccr/wallpapers/wallpapers/space";
 

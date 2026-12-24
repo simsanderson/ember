@@ -783,6 +783,7 @@ public final class SettingsActivity extends Activity {
         });
 
         section(Glyph.FOLDER, "Folders", "AI sorting and your app list");
+        cycle("Folder order", "folderOrder", 0, new String[] {"A to Z", "Most used first"}, new int[] {0, 1});
         row("Edit several apps", "Hide, make private, pause or add to focus in one go", null, new Runnable() {
             public void run() { bulkEdit(); }
         });
@@ -1799,6 +1800,12 @@ public final class SettingsActivity extends Activity {
                     }
                 });
             }
+        });
+        s.item(null, "Select all", "Use every picture source below", new Runnable() {
+            public void run() { walls.all(true); sources(); }
+        });
+        s.item(null, "Select none", "Back to just the first collection", new Runnable() {
+            public void run() { walls.all(false); sources(); }
         });
         for (String mine : walls.mine()) source(s, mine, Walls.label(mine), "Added by you");
         String group = "";

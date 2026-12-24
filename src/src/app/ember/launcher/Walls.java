@@ -58,15 +58,6 @@ final class Walls {
     static final Source[] SOURCES = {
         new Source("Landscapes and nature", NATURE,
                 "Portrait nature", "Skies, trees, lakes and coasts, drawn to fit a phone \u00B7 160 \u00B7 Noctiwall, MIT"),
-        new Source("Web: Space", Nasa.SPEC, "NASA picture of the day", "Random space pictures from NASA's archive, only ones with no copyright notice"),
-        new Source("Web: Museums", Museums.ARTIC + "impressionism",
-                "Impressionist paintings", "Monet, Seurat and company \u00B7 Art Institute of Chicago, public domain"),
-        new Source("Web: Museums", Museums.ARTIC + "japanese woodblock print",
-                "Japanese woodblock prints", "Waves, bridges and blossom \u00B7 Art Institute of Chicago, public domain"),
-        new Source("Web: Museums", Museums.MET + "landscape",
-                "Landscape paintings", "Skies, rivers and fields \u00B7 The Met, public domain"),
-        new Source("Web: Museums", Museums.MET + "still life",
-                "Still life", "Flowers, fruit and glass \u00B7 The Met, public domain"),
         new Source("Mine", LOVED, "Favourites", "Pictures you saved from the Pictures menu"),
     };
 
@@ -80,6 +71,12 @@ final class Walls {
     /** The sources pictures are taken from, in turn. */
     List<String> chosen() {
         List<String> out = new ArrayList<String>();
+        if (!prefs.getBoolean("natureFirst", false)) { // the old collections are gone: start from the new one
+            String was = prefs.getString("sources", "");
+            boolean old = false;
+            for (String r : was.split("\n")) if (!r.isEmpty() && !listed(r)) old = true;
+            prefs.edit().putBoolean("natureFirst", true).putString("sources", old && !was.contains(NATURE) ? NATURE + "\n" + was : was).apply();
+        }
         // Anything saved that the list can't show (and so can't be unticked) is ignored.
         for (String r : prefs.getString("sources", "").split("\n")) if (listed(r) && !out.contains(r)) out.add(r);
         if (out.isEmpty()) {

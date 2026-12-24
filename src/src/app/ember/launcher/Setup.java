@@ -117,7 +117,6 @@ final class Setup {
                 public void run() { prefs.edit().putString("bg", "wallpaper").apply(); draw(); }
             });
             collection(col, "Portrait nature", Walls.DEFAULT);
-            collection(col, "Paintings from a museum", Museums.ARTIC + "impressionism");
         } else if (step == 5) {
             head(col, "Folders and tags with AI", "Ember can sort your apps into folders and tag them so search finds them by what they do. "
                     + "It sends app names and package ids to OpenRouter, nothing else. Skip this if you would rather not.");

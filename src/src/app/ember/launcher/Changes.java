@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.12.1", "The NASA and museum collections are gone too, so Portrait nature is the only collection besides your Favourites and anything you add yourself. It is ticked for you after this update."},
         {"4.12.0", "Pictures now fit a phone: the old repository collections (mostly wide landscapes) are gone, and a new Portrait nature collection of 160 tall pictures is the default. Museum and NASA pictures and your own sources stay. Black and white pictures is gone from Settings, Background."},
         {"4.11.4", "Picture sources: removed Sports cars, Portraits of well-known people, Soft tones, both flower sources, Imaginary creatures, Illustrated portraits and Doraemon. Wildlife photos stays."},
         {"4.11.3", "Fixes the GitHub rate limit and 403 errors: update checks now use GitHub\u2019s web address, not its limited API, and picture lists from repositories are kept for a week."},

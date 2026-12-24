@@ -1482,14 +1482,14 @@ public class RenderTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         Dialog sheet = ShadowDialog.getLatestDialog();
         View root = sheet.getWindow().getDecorView();
-        View second = find(root, "Impressionist paintings");
+        View second = find(root, "Favourites");
         ((View) second.getParent().getParent()).performClick();
         assertTrue("stays open", sheet.isShowing());
-        assertNotNull(find(root, "\u2713  Impressionist paintings"));
+        assertNotNull(find(root, "\u2713  Favourites"));
         assertEquals(2, walls.chosen().size());
         ((View) find(root, "\u2713  Portrait nature").getParent().getParent()).performClick();
-        ((View) find(root, "\u2713  Impressionist paintings").getParent().getParent()).performClick();
-        assertEquals("the last one stays", "[" + Museums.ARTIC + "impressionism]", walls.chosen().toString());
+        ((View) find(root, "\u2713  Favourites").getParent().getParent()).performClick();
+        assertEquals("the last one stays", "[" + Walls.LOVED + "]", walls.chosen().toString());
         ((View) find(root, "Portrait nature").getParent().getParent()).performClick();
         assertEquals(2, walls.chosen().size());
         shot(root, "m-sources");

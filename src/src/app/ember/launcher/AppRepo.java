@@ -706,7 +706,7 @@ final class AppRepo {
         return sb.toString();
     }
 
-    /** Folder id to apps, most used first. "New", your own folders, then the busiest. */
+    /** Folder id to apps. "New" first, then A to Z, with "Other" last. */
     Map<String, List<AppInfo>> folders(final Map<String, Double> scores) {
         Map<String, List<AppInfo>> by = new HashMap<String, List<AppInfo>>();
         List<String> mine = customFolders();
@@ -739,7 +739,14 @@ final class AppRepo {
         }
         Map<String, List<AppInfo>> out = new java.util.LinkedHashMap<String, List<AppInfo>>();
         if (!fresh.isEmpty()) out.put("New", fresh);
-        for (String f : Ranker.top(weight, weight.size())) out.put(f, by.get(f));
+        List<String> names = new ArrayList<String>(by.keySet());
+        Collections.sort(names, new Comparator<String>() {
+            public int compare(String a, String b) {
+                if (a.equals("Other") != b.equals("Other")) return a.equals("Other") ? 1 : -1; // Other goes last
+                return a.compareToIgnoreCase(b);
+            }
+        });
+        for (String f : names) out.put(f, by.get(f));
         return out;
     }
 

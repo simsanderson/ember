@@ -451,6 +451,10 @@ final class DrawerView extends LinearLayout {
                 }
                 square.addView(line);
             }
+            TextView face = Ui.text(c, "", 40, Ui.INK);
+            face.setGravity(Gravity.CENTER);
+            face.setVisibility(GONE);
+            square.addView(face);
             box.addView(square, new LayoutParams(Ui.dp(c, 92), Ui.dp(c, 92)));
             TextView t = Ui.text(c, "", 12, Ui.INK);
             t.setSingleLine(true);
@@ -464,6 +468,25 @@ final class DrawerView extends LinearLayout {
         for (int at = 0; at < 4; at++) {
             ImageView i = (ImageView) ((LinearLayout) square.getChildAt(at / 2)).getChildAt(at % 2);
             i.setImageDrawable(at < list.size() ? new Dots.Icon(list.get(at)) : null);
+        }
+        int tint = FolderIcon.colourOf(repo.prefs, name);
+        String emoji = FolderIcon.emojiOf(repo.prefs, name);
+        if (tint != 0) {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setCornerRadius(Ui.dp(c, 24));
+            g.setColor((tint & 0xFFFFFF) | 0x99000000);
+            square.setBackground(g);
+        } else {
+            square.setBackground(Ui.glass(c, 24));
+        }
+        TextView face = (TextView) square.getChildAt(2);
+        face.setText(emoji);
+        face.setVisibility(emoji.isEmpty() ? GONE : VISIBLE);
+        if (!emoji.isEmpty()) {
+            square.getChildAt(0).setVisibility(GONE);
+            square.getChildAt(1).setVisibility(GONE);
+        } else {
+            square.getChildAt(0).setVisibility(VISIBLE);
         }
         ((TextView) box.getChildAt(1)).setText(repo.folderName(name));
         box.setContentDescription("Folder " + repo.folderName(name) + ", " + list.size() + " apps");
@@ -515,6 +538,13 @@ final class DrawerView extends LinearLayout {
             public void run() {
                 Picker.ask(activity(), "Rename folder", repo.folderName(id), new Picker.Text() {
                     public void entered(String name) { repo.renameFolder(id, name); filter(); if (changed != null) changed.run(); }
+                });
+            }
+        });
+        s.item(null, "Colour and emoji", "Tint the folder or put an emoji on it", new Runnable() {
+            public void run() {
+                FolderIcon.style(activity(), repo.prefs, id, new Runnable() {
+                    public void run() { folderAdapter.notifyDataSetChanged(); if (changed != null) changed.run(); }
                 });
             }
         });

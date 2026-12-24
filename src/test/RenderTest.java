@@ -1854,7 +1854,7 @@ public class RenderTest {
         assertTrue("first run walks you through", setup != null && setup.isShowing());
         View page = setup.getWindow().getDecorView();
         shot(page, "u1-setup");
-        for (int i = 0; i < 4; i++) { ((View) find(page, "Next")).performClick(); settle(); page = setup.getWindow().getDecorView(); }
+        for (int i = 0; i < 6; i++) { ((View) find(page, "Next")).performClick(); settle(); page = setup.getWindow().getDecorView(); }
         ((View) find(page, "Done")).performClick(); settle();
         assertTrue(!setup.isShowing());
         stock("Maps", "Bible", "Clock");

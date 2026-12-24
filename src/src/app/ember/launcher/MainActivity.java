@@ -108,7 +108,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         // A walk-through the very first time. Anyone updating has been through this already.
         if (!repo.prefs.getBoolean("setupDone", false) && !repo.prefs.getBoolean("askedHome", false)) {
             repo.prefs.edit().putBoolean("askedHome", true).apply();
-            Setup.show(this, repo.prefs, new Runnable() {
+            Setup.show(this, repo.prefs, repo, new Runnable() {
                 public void run() {
                     if (isDestroyed()) return;
                     applyLook();
@@ -574,6 +574,13 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 public void hold(AppInfo app, View from) { menu(app, null); }
             });
         }
+        s.item(null, "Colour and emoji", "Tint the folder or put an emoji on it", new Runnable() {
+            public void run() {
+                FolderIcon.style(MainActivity.this, repo.prefs, id, new Runnable() {
+                    public void run() { drawPages(); widgets.render(); }
+                });
+            }
+        });
         s.item(null, "Cover", FolderIcon.COVERS[Math.max(0, Math.min(FolderIcon.COVERS.length - 1, repo.prefs.getInt("dirCover:" + id, repo.prefs.getInt("folderCover", 0))))],
                 new Runnable() {
             public void run() {

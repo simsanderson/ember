@@ -211,6 +211,14 @@ final class Walls {
         use(now);
     }
 
+    /** Makes one source the only one in use. */
+    void only(String spec) {
+        remember(spec);
+        List<String> one = new ArrayList<String>();
+        one.add(spec);
+        use(one);
+    }
+
     /** Saved sets of sources: one per line, the name, then each source, all separated by tabs. */
     List<String> presetNames() {
         List<String> out = new ArrayList<String>();

@@ -1036,7 +1036,7 @@ public final class SettingsActivity extends Activity {
             }
         });
         row("Run setup again", null, null, new Runnable() {
-            public void run() { Setup.show(SettingsActivity.this, prefs, new Runnable() { public void run() { draw(); } }); }
+            public void run() { Setup.show(SettingsActivity.this, prefs, repo, new Runnable() { public void run() { draw(); } }); }
         });
         }
         heading("IF A SWITCH IS GREYED OUT");

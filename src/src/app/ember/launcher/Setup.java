@@ -21,18 +21,22 @@ final class Setup {
     private final SharedPreferences prefs;
     private final Dialog dialog;
     private final Runnable finished;
+    private final AppRepo repo;
     private int step;
+    private String aiNote = "";
+    private boolean aiBusy;
 
-    static Dialog show(Activity a, SharedPreferences prefs, Runnable finished) {
-        Setup s = new Setup(a, prefs, finished);
+    static Dialog show(Activity a, SharedPreferences prefs, AppRepo repo, Runnable finished) {
+        Setup s = new Setup(a, prefs, repo, finished);
         s.draw();
         s.dialog.show();
         return s.dialog;
     }
 
-    private Setup(Activity activity, SharedPreferences p, Runnable done) {
+    private Setup(Activity activity, SharedPreferences p, AppRepo r, Runnable done) {
         a = activity;
         prefs = p;
+        repo = r;
         finished = done;
         dialog = new Dialog(a, Ui.fullTheme()) {
             // Coming back from a system screen shows whether it worked.
@@ -64,7 +68,7 @@ final class Setup {
         col.setGravity(Gravity.CENTER_VERTICAL);
         int p = Ui.dp(a, 28);
         col.setPadding(p, p, p, p);
-        final int steps = 5;
+        final int steps = 7;
         col.addView(Ui.text(a, (step + 1) + " of " + steps, 13, Ui.ACCENT));
         if (step == 0) {
             head(col, "Make Ember your home", "So the home button brings you here, and apps' own shortcuts show up.");
@@ -97,7 +101,14 @@ final class Setup {
                 public void run() { open(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
             });
         } else if (step == 3) {
-            head(col, "Pick a background", "You can change it any time in Settings, with picture collections and your own photos.");
+            head(col, "Recommended settings", "Tap to switch each on or off. Every one of these is in Settings later.");
+            flag(col, "Latest message under app names", "noteLines", false);
+            flag(col, "Find app shortcuts when searching", "searchShortcuts", true);
+            flag(col, "Loop around the home screens", "wrapPages", false);
+            flag(col, "Show the latest notification previews", "previews", true);
+            flag(col, "Tag new apps with AI (needs the AI step)", "aiTagAuto", true);
+        } else if (step == 4) {
+            head(col, "Pick pictures", "Choose one to start with. Settings, Background has many more collections and lets you add your own web address.");
             final String bg = prefs.getString("bg", "sky");
             act(col, "Living sky" + (bg.equals("sky") ? " \u2713" : ""), new Runnable() {
                 public void run() { prefs.edit().putString("bg", "sky").apply(); draw(); }
@@ -105,6 +116,30 @@ final class Setup {
             act(col, "My phone wallpaper" + (bg.equals("wallpaper") ? " \u2713" : ""), new Runnable() {
                 public void run() { prefs.edit().putString("bg", "wallpaper").apply(); draw(); }
             });
+            collection(col, "Nature photos", Walls.DEFAULT);
+            collection(col, "Black and white", Walls.BLACK_AND_WHITE);
+            collection(col, "Paintings from a museum", Museums.ARTIC + "impressionism");
+        } else if (step == 5) {
+            head(col, "Folders and tags with AI", "Ember can sort your apps into folders and tag them so search finds them by what they do. "
+                    + "It sends app names and package ids to OpenRouter, nothing else. Skip this if you would rather not.");
+            if (!Brain.ready(a)) {
+                act(col, "Enter my OpenRouter key", new Runnable() {
+                    public void run() {
+                        Picker.ask(a, "OpenRouter key (from openrouter.ai/keys)", "", new Picker.Text() {
+                            public void entered(String text) { SmartSort.setKey(a, text.trim()); draw(); }
+                        });
+                    }
+                });
+            } else {
+                act(col, aiBusy ? "Working\u2026" : "Sort my apps and tag them", new Runnable() {
+                    public void run() { sortAndTag(); }
+                });
+            }
+            if (!aiNote.isEmpty()) {
+                TextView n = Ui.text(a, aiNote, 14, Ui.pDim());
+                n.setPadding(0, Ui.dp(a, 12), 0, 0);
+                col.addView(n);
+            }
         } else {
             head(col, "That's it", "Hold an empty space for widgets, pages and Settings.\nHold an app to move, rename or remove it.\n"
                     + "Swipe up for all apps.\nSettings has its own search box.");
@@ -131,6 +166,48 @@ final class Setup {
         scroll.setFitsSystemWindows(true);
         scroll.addView(col);
         dialog.setContentView(scroll);
+    }
+
+    private void flag(LinearLayout col, String label, final String key, final boolean fallback) {
+        act(col, (prefs.getBoolean(key, fallback) ? "\u2713  " : "") + label, new Runnable() {
+            public void run() { prefs.edit().putBoolean(key, !prefs.getBoolean(key, fallback)).apply(); draw(); }
+        });
+    }
+
+    private void collection(LinearLayout col, String label, final String spec) {
+        Walls w = new Walls(a, prefs);
+        boolean on = prefs.getString("bg", "").equals("repo") && w.chosen().size() == 1 && w.chosen().get(0).equals(spec);
+        act(col, label + (on ? " \u2713" : ""), new Runnable() {
+            public void run() { new Walls(a, prefs).only(spec); prefs.edit().putBoolean("wallAsk", true).apply(); draw(); }
+        });
+    }
+
+    private void sortAndTag() {
+        if (aiBusy || repo == null) return;
+        aiBusy = true;
+        aiNote = "Sorting your apps\u2026";
+        draw();
+        repo.load();
+        SmartSort.run(a, repo, false, new SmartSort.Done() {
+            public void done(final int sorted, String problem) {
+                if (problem != null) { finishAi(problem); return; }
+                aiNote = sorted + " apps sorted. Tagging\u2026";
+                if (dialog.isShowing()) draw();
+                java.util.List<AppInfo> todo = AutoTag.untagged(repo);
+                if (todo.isEmpty()) { finishAi(sorted + " apps sorted"); return; }
+                AutoTag.run(a, prefs, todo, Integer.MAX_VALUE, new AutoTag.Done() {
+                    public void done(int tagged, String err) {
+                        finishAi(err == null ? sorted + " apps sorted and " + tagged + " tagged" : err);
+                    }
+                });
+            }
+        });
+    }
+
+    private void finishAi(String note) {
+        aiBusy = false;
+        aiNote = note;
+        if (dialog.isShowing()) draw();
     }
 
     private void head(LinearLayout col, String title, String text) {

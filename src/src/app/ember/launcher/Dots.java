@@ -87,6 +87,19 @@ public final class Dots extends NotificationListenerService {
         return true;
     }
 
+    /** Dismisses every waiting notification of an app. Returns how many it asked Android to clear. */
+    static int clear(AppInfo a) {
+        if (listening == null) return 0;
+        int n = 0;
+        for (Note note : new java.util.ArrayList<Note>(notes(a))) {
+            try {
+                listening.cancelNotification(note.id);
+                n++;
+            } catch (RuntimeException ignored) { }
+        }
+        return n;
+    }
+
     static boolean allowed(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         return s != null && s.contains(c.getPackageName() + "/");

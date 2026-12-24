@@ -805,6 +805,9 @@ public final class SettingsActivity extends Activity {
                     "Sends app names and package ids to OpenRouter, charged to your key", null, new Runnable() {
                 public void run() { smartSort(); }
             });
+            row(tagging ? "Tagging\u2026" : "Tag my apps with AI", "Adds search tags such as banking or photos to apps that have none. Sends app names and package ids to OpenRouter, charged to your key", null, new Runnable() {
+                public void run() { tagApps(); }
+            });
             toggle("Sort new apps too", "After the first sort, each install is filed for you", "aiAuto", true);
             toggle("Ask Ember", "Adds an Ask row to search. What you type goes to OpenRouter, and Ember shows what it means to do before it does anything", "aiAsk", false);
             toggle("Suggested apps", "Once an hour, sends the names of apps you use and the time to pick four for now", "aiNow", false);
@@ -949,6 +952,9 @@ public final class SettingsActivity extends Activity {
                 }
             }
         });
+        row("Test the controls", "Tries each one in turn and says which worked on this phone. Nothing is changed except turning Wi-Fi, Bluetooth and mobile data on", null, new Runnable() {
+            public void run() { testControls(); }
+        });
         row("Advanced access", "Battery saver, the phone's dark mode, animations, and turning the accessibility control on by itself. Set up once from a computer",
                 PhoneControl.secure(this) ? "\u2713" : "Set up", new Runnable() {
             public void run() { advancedAccess(); }
@@ -968,6 +974,9 @@ public final class SettingsActivity extends Activity {
             public void run() { checkGithub(); }
         });
         toggle("Check automatically", "About once a day when Ember opens. Contacts github.com, and asks before installing anything", "ghAuto", true);
+        row("Gesture tour", "A one-minute walk through the main gestures", null, new Runnable() {
+            public void run() { Tour.show(SettingsActivity.this, prefs); }
+        });
         row("How to use Ember", "Every gesture, menu and search trick in one place", null, new Runnable() {
             public void run() { Guide.show(SettingsActivity.this); }
         });
@@ -1059,7 +1068,7 @@ public final class SettingsActivity extends Activity {
         try {
             if (request == REQ_SAVE) {
                 try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
-                    out.write(Backup.write(prefs).getBytes("UTF-8"));
+                    out.write(Backup.write(prefs, ScreenPics.pack(this)).getBytes("UTF-8"));
                 }
                 Toast.makeText(this, "Backup saved", Toast.LENGTH_SHORT).show();
             } else {
@@ -1068,11 +1077,13 @@ public final class SettingsActivity extends Activity {
                     byte[] buf = new byte[65536];
                     for (int n; (n = in.read(buf)) > 0; ) {
                         text.write(buf, 0, n);
-                        if (text.size() > 4 << 20) throw new java.io.IOException("too large");
+                        if (text.size() > 32 << 20) throw new java.io.IOException("too large");
                     }
                 }
                 History.keep(prefs, "before restoring a backup", Layouts.open(this));
-                Backup.read(prefs, text.toString("UTF-8"));
+                String whole = text.toString("UTF-8");
+                Backup.read(prefs, whole);
+                ScreenPics.unpack(this, Backup.files(whole));
                 restored = true;
                 Toast.makeText(this, "Restored", Toast.LENGTH_SHORT).show();
             }
@@ -1324,6 +1335,91 @@ public final class SettingsActivity extends Activity {
                 }).show();
     }
 
+    private void testControls() {
+        final Sheet s = new Sheet(this, "Test a control");
+        String[][] tests = {
+            {"Brightness setting (changes nothing)", "autoBrightness", "write"},
+            {"Media volume", "mediaVolume", "none"},
+            {"Quick settings panel", "quickSettings", "access"},
+            {"Wi-Fi tile (turns it on)", "wifi", "access"},
+            {"Bluetooth tile (turns it on)", "bluetooth", "access"},
+            {"Mobile data tile (turns it on)", "mobiledata", "access"},
+        };
+        for (final String[] t : tests) {
+            s.item(null, t[0], null, new Runnable() {
+                public void run() {
+                    Assist.Act a = new Assist.Act();
+                    a.kind = "phone";
+                    a.key = t[1];
+                    try {
+                        if (t[1].equals("autoBrightness")) a.num = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, 0);
+                        else if (t[1].equals("mediaVolume")) {
+                            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                            a.num = Math.round(am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100f / Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)));
+                        } else a.num = 1;
+                    } catch (RuntimeException e) { a.num = 1; }
+                    Toast.makeText(SettingsActivity.this, "Trying\u2026", Toast.LENGTH_SHORT).show();
+                    PhoneControl.run(SettingsActivity.this, a, new LockService.Result() {
+                        public void done(String problem) {
+                            Toast.makeText(SettingsActivity.this, problem == null ? t[0].replaceAll(" \\(.*", "") + ": worked" : t[0].replaceAll(" \\(.*", "") + ": " + problem, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            });
+        }
+        s.show();
+    }
+
+    private boolean tagging;
+
+    /** Asks the model for tags for every app that has none, a batch at a time. */
+    private void tagApps() {
+        if (tagging) return;
+        final java.util.List<AppInfo> todo = new java.util.ArrayList<AppInfo>();
+        for (AppInfo a : repo.apps) if (a.component != null && repo.prefs.getString("tags:" + a.key, "").isEmpty()) todo.add(a);
+        if (todo.isEmpty()) {
+            Toast.makeText(this, "Every app already has tags", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        tagging = true;
+        draw();
+        tagBatch(todo, 0, 0);
+    }
+
+    private void tagBatch(final java.util.List<AppInfo> todo, final int from, final int done) {
+        if (from >= todo.size() || isDestroyed()) {
+            tagging = false;
+            if (!isDestroyed()) {
+                Toast.makeText(this, "Tagged " + done + " apps", Toast.LENGTH_LONG).show();
+                draw();
+            }
+            return;
+        }
+        final java.util.List<AppInfo> part = todo.subList(from, Math.min(todo.size(), from + 40));
+        java.util.List<String> lines = new java.util.ArrayList<String>();
+        for (AppInfo a : part) lines.add(a.label + "|" + a.component.getPackageName());
+        Brain.ask(this, prefs, Tags.RULES, Tags.question(lines), 4000, new Brain.Reply() {
+            public void got(String text, String problem) {
+                if (text == null) {
+                    tagging = false;
+                    if (!isDestroyed()) {
+                        Toast.makeText(SettingsActivity.this, (problem == null ? "It didn't work" : problem) + (done > 0 ? ". Tagged " + done + " first" : ""), Toast.LENGTH_LONG).show();
+                        draw();
+                    }
+                    return;
+                }
+                int saved = 0;
+                SharedPreferences.Editor e = prefs.edit();
+                for (java.util.Map.Entry<Integer, java.util.List<String>> t : Tags.read(text, part.size()).entrySet()) {
+                    e.putString("tags:" + part.get(t.getKey()).key, Tags.join(t.getValue()));
+                    saved++;
+                }
+                e.apply();
+                tagBatch(todo, from + 40, done + saved);
+            }
+        });
+    }
+
     private void smartSort() {
         if (SmartSort.running) return;
         repo.load();
@@ -1344,7 +1440,7 @@ public final class SettingsActivity extends Activity {
                         + "folders and notes. Crash reports and logs are sent only as described in Help and privacy.\n\n"
                         + "Leaves your phone only for features you use:\n"
                         + "\u2022 Weather: your location rounded to about 1 km, to open-meteo.com and your phone's geocoder\n"
-                        + "\u2022 Picture backgrounds: a download from GitHub, Wallhaven or a museum, whichever sources you tick\n"
+                        + "\u2022 Picture backgrounds: a download from GitHub or a museum, whichever sources you tick\n"
                         + "\u2022 AI sorting: app names and package ids, to OpenRouter and the model you choose\n"
                         + "\u2022 Web search: what you typed, to your search engine\n\n"
                         + "Android's own backup may copy settings to your Google account. Your OpenRouter key is never backed up.")
@@ -1651,12 +1747,11 @@ public final class SettingsActivity extends Activity {
         s.item(null, "Done", "Tick as many as you like. Pictures take turns between them", new Runnable() {
             public void run() { }
         });
-        s.item(null, "+ Add a repository or a search", "owner/repo/folder, \u201Cwallhaven: words\u201D, \u201Cmet: words\u201D or \u201Cartic: words\u201D", new Runnable() {
+        s.item(null, "+ Add a repository or a search", "owner/repo/folder, \u201Cmet: words\u201D or \u201Cartic: words\u201D", new Runnable() {
             public void run() {
                 Picker.ask(SettingsActivity.this, "Repository or search", "", new Picker.Text() {
                     public void entered(String text) {
-                        String spec = Wallhaven.clean(text);
-                        if (spec == null) spec = Museums.clean(text);
+                        String spec = Museums.clean(text);
                         if (spec == null) spec = Walls.clean(text);
                         if (spec == null) Toast.makeText(SettingsActivity.this, "That isn't a repository or a known search", Toast.LENGTH_SHORT).show();
                         else if (!prefs.getString("bg", "").equals("repo") || !walls.chosen().contains(spec)) walls.toggle(spec);

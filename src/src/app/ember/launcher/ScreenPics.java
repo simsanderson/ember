@@ -60,6 +60,42 @@ final class ScreenPics {
 
     static void clear(Context c, String key) { file(c, key).delete(); }
 
+    /** Every screen's own picture as text, for a backup: key to base64. */
+    static org.json.JSONObject pack(Context c) {
+        org.json.JSONObject out = new org.json.JSONObject();
+        String[] names = c.getFilesDir().list();
+        if (names == null) return out;
+        for (String n : names) {
+            if (!n.startsWith("screenpic-") || !n.endsWith(".jpg")) continue;
+            String key = n.substring("screenpic-".length(), n.length() - 4);
+            if (!key.matches("[a-z0-9]{1,8}")) continue;
+            try {
+                java.io.File f = new java.io.File(c.getFilesDir(), n);
+                if (f.length() > 4 << 20) continue;
+                byte[] b = new byte[(int) f.length()];
+                try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) { in.readFully(b); }
+                out.put(key, android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP));
+            } catch (Exception skip) { }
+        }
+        return out;
+    }
+
+    /** Puts back what pack() wrote. The pictures already here are replaced, as the rest of the backup is. */
+    static void unpack(Context c, org.json.JSONObject files) {
+        String[] names = c.getFilesDir().list();
+        if (names != null) for (String n : names) if (n.startsWith("screenpic-") && n.endsWith(".jpg")) new java.io.File(c.getFilesDir(), n).delete();
+        if (files == null) return;
+        for (java.util.Iterator<String> it = files.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (!key.matches("[a-z0-9]{1,8}")) continue;
+            try {
+                byte[] b = android.util.Base64.decode(files.getString(key), android.util.Base64.DEFAULT);
+                if (b.length > 4 << 20) continue;
+                try (FileOutputStream out = new FileOutputStream(file(c, key))) { out.write(b); }
+            } catch (Exception skip) { }
+        }
+    }
+
     static void swap(Context c, String a, String b) {
         File x = file(c, a), y = file(c, b), t = new File(x.getPath() + ".swap");
         boolean hx = x.exists(), hy = y.exists();

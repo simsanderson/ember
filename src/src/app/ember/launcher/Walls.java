@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Daily background pictures from public GitHub repositories or Wallhaven searches. The only part of Ember that goes online for pictures. */
+/** Daily background pictures from public GitHub repositories and museums. The only part of Ember that goes online for pictures. */
 final class Walls {
     /** 16 photos, each free to use: see debian/copyright in that repository. */
     static final String DEFAULT = "elementary/wallpapers/backgrounds";
@@ -135,16 +135,6 @@ final class Walls {
                 "Pixel art", "Game-like towns and forests \u00B7 24 \u00B7 no licence stated"),
         new Source("Cartoons and illustration", "lordofhunger/wallpapers/wallpapers/0-anime/08-studio-ghibli",
                 "Studio Ghibli stills", "Totoro, Kiki and more \u00B7 130 \u00B7 film stills, studio copyright"),
-        new Source("Web: Wallhaven", Wallhaven.PREFIX + "?categories=010&q=girl&ratios=portrait&atleast=1080x1920",
-                "Drawn portraits", "Tall pictures, new ones every day \u00B7 wallhaven.cc, licences vary"),
-        new Source("Web: Wallhaven", Wallhaven.PREFIX + "?categories=001&ratios=portrait&atleast=1080x1920",
-                "Photographed portraits", "Tall photos of people \u00B7 wallhaven.cc, licences vary"),
-        new Source("Web: Wallhaven", Wallhaven.PREFIX + "?categories=111&q=landscape&ratios=portrait&atleast=1080x1920",
-                "Scenery for tall screens", "Mountains, coasts and forests \u00B7 wallhaven.cc, licences vary"),
-        new Source("Web: Wallhaven", Wallhaven.PREFIX + "?categories=111&q=city+night&ratios=portrait&atleast=1080x1920",
-                "City after dark", "Neon streets and skylines \u00B7 wallhaven.cc, licences vary"),
-        new Source("Web: Wallhaven", Wallhaven.PREFIX + "?categories=111&sorting=toplist&toprange=1w&ratios=portrait&atleast=1080x1920",
-                "Popular this week", "What people are saving right now \u00B7 wallhaven.cc, licences vary"),
         new Source("Web: Space", Nasa.SPEC, "NASA picture of the day", "Random space pictures from NASA's archive, only ones with no copyright notice"),
         new Source("Web: Museums", Museums.ARTIC + "impressionism",
                 "Impressionist paintings", "Monet, Seurat and company \u00B7 Art Institute of Chicago, public domain"),
@@ -176,7 +166,7 @@ final class Walls {
     /** The user's own additions, one per line. */
     List<String> mine() {
         List<String> out = new ArrayList<String>();
-        for (String r : prefs.getString("repos", "").split("\n")) if (!r.isEmpty()) out.add(r);
+        for (String r : prefs.getString("repos", "").split("\n")) if (!r.isEmpty() && !r.startsWith("wallhaven")) out.add(r); // that source is gone
         return out;
     }
 
@@ -310,7 +300,7 @@ final class Walls {
     /** Changes whenever this screen's picture does, so the home screen knows to redraw. */
     String stamp() { return prefs.getLong(k(wide, "wallDay"), 0) + ":" + prefs.getLong(k(wide, "wallAt"), 0) + ":" + kept(); }
 
-    /** Earlier versions kept a Wallhaven key and a range choice. Both are gone: Wallhaven only ever shows general-audience pictures. */
+    /** Earlier versions kept a Wallhaven key and a range choice. That source is gone, and so are they. */
     void forgetKey() {
         new File(ctx.getNoBackupFilesDir(), "wallhaven").delete();
         if (prefs.contains("whKey") || prefs.contains("whPurity")) prefs.edit().remove("whKey").remove("whPurity").apply();
@@ -322,9 +312,6 @@ final class Walls {
         for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
         return out.toByteArray();
     }
-
-    /** Wallhaven's general-audience pictures only. */
-    int purity() { return 100; }
 
     /** The day number where the user is, so "each morning" turns over at local midnight. */
     static long today() {
@@ -398,7 +385,7 @@ final class Walls {
     private String sig() {
         StringBuilder all = new StringBuilder();
         for (String c : chosen()) all.append(c).append('|');
-        return all.append(purity()).append('|').append(toneMode()).toString();
+        return all.append('|').append(toneMode()).toString();
     }
 
     /** Makes the waiting picture the one on show. @return false if none is waiting, or it no longer suits the settings. */
@@ -558,16 +545,6 @@ final class Walls {
             save(read(all.get(n), 25 << 20, null), spec, n, all.get(n), w);
             return;
         }
-        if (Wallhaven.is(spec)) {
-            String url = Wallhaven.url(spec, Wallhaven.seed(today()), purity(), w);
-            if (url == null) throw new IOException("That search isn't valid");
-            List<String> found = pictures(new String(read(url, 4 << 20, null), "UTF-8"), purity());
-            if (found.isEmpty()) throw new IOException("Wallhaven had nothing for that search");
-            int n = unblocked(found, last + 1, blocked);
-            if (n < 0) throw new IOException("Every picture here has been hidden");
-            save(read(found.get(n), 25 << 20, null), spec, n, found.get(n), w);
-            return;
-        }
         if (Museums.is(spec)) {
             museum(spec, last, blocked, w);
             return;
@@ -664,18 +641,6 @@ final class Walls {
         prefs.edit().putString(k(w, "wallNext"), id + "\t" + sig()).apply();
     }
 
-    /** Picture addresses from a Wallhaven search that suit the chosen purity, from Wallhaven's own host, and not huge. */
-    static List<String> pictures(String json, int purity) throws org.json.JSONException {
-        JSONArray all = new JSONObject(json).getJSONArray("data");
-        List<String> out = new ArrayList<String>();
-        for (int i = 0; i < all.length(); i++) {
-            JSONObject f = all.getJSONObject(i);
-            String path = f.optString("path");
-            if (Wallhaven.allowed(f.optString("purity"), purity) && path.startsWith(Wallhaven.HOST) && f.optLong("file_size") < 25_000_000) out.add(path);
-        }
-        return out;
-    }
-
     /** A soft-focus copy for text to sit on. Level 0 is the picture itself. */
     static Bitmap blur(Bitmap b, int level) {
         if (b == null || level <= 0) return b;
@@ -690,8 +655,7 @@ final class Walls {
 
     /** What to call a source in a list. */
     static String label(String spec) {
-        String w = Wallhaven.label(spec);
-        if (w == null) w = Museums.label(spec);
+        String w = Museums.label(spec);
         return w != null ? w : spec;
     }
 
@@ -719,7 +683,7 @@ final class Walls {
         try {
             if (c.getResponseCode() != 200) {
                 int code = c.getResponseCode();
-                String who = url.contains("wallhaven.cc") ? "Wallhaven" : url.contains("artic.edu") ? "The Art Institute" : url.contains("metmuseum.org") ? "The Met" : url.contains("nasa.gov") ? "NASA" : "GitHub";
+                String who = url.contains("artic.edu") ? "The Art Institute" : url.contains("metmuseum.org") ? "The Met" : url.contains("nasa.gov") ? "NASA" : "GitHub";
                 throw new IOException(code == 404 ? (who.equals("GitHub") ? "Repository not found" : "Picture not found")
                         : code == 429 ? who + " asked us to slow down; try again in a minute" : who + " said " + code);
             }

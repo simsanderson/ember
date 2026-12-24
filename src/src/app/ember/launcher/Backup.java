@@ -36,6 +36,22 @@ final class Backup {
         return all.toString();
     }
 
+    /** A backup that also holds the pictures chosen for single screens. */
+    static String write(SharedPreferences prefs, JSONObject files) throws JSONException {
+        JSONObject all = new JSONObject(write(prefs));
+        if (files != null && files.length() > 0) all.put("files", files);
+        return all.toString();
+    }
+
+    /** The screen pictures in a backup, or null if it has none. */
+    static JSONObject files(String text) {
+        try {
+            return new JSONObject(text).optJSONObject("files");
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
     static String write(SharedPreferences prefs) throws JSONException {
         JSONObject values = new JSONObject();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {

@@ -1064,6 +1064,8 @@ final class DrawerView extends LinearLayout {
                     int n = nick.trim().isEmpty() ? Match.NONE : Match.rank(nick.trim(), q);
                     if (n != Match.NONE && (r == Match.NONE || n < r)) r = n;
                 }
+                int tag = Tags.rank(repo.prefs.getString("tags:" + a.key, ""), q);
+                if (tag != Match.NONE && (r == Match.NONE || tag + 1 < r)) r = tag + 1; // a tag fits a little less well than the name
                 if (r != Match.NONE) rank.put(a, r);
             }
             // Picked for these letters before, then how well the name fits, then how much you use it.

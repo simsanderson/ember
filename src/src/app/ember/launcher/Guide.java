@@ -32,6 +32,8 @@ final class Guide {
                 + "Web shortcuts: \u201Cw tokyo\u201D (Wikipedia), \u201Cyt jazz\u201D (YouTube), \u201Cm cafes\u201D (Maps), \u201Cimg cats\u201D, \u201Ctr bonjour\u201D, \u201Cgh ember\u201D. Add your own in Settings, Search.\n"
                 + "Dates and the world: \u201Cdays until dec 25\u201D, \u201Ctime in tokyo\u201D. Games: \u201Cflip a coin\u201D, \u201Croll 2d6\u201D, \u201Crandom 1 to 100\u201D.\n"
                 + "Voice: tap Voice in the row under the search box and speak.\n"
+                + "Email, websites and maps: type an email address to write to it, a site such as example.com to open it, or \u201Cmap coffee\u201D to search maps.\n"
+                + "App shortcuts: things apps offer, such as Compose or New event, appear as results. Tags: hold an app, Edit, Tags, and search finds it by what it is for. Settings, Folders can tag every app with AI.\n"
                 + "Quick add saves what you typed as a note on your first screen or sends it to a to-do app."},
         {"Pictures", "Settings, Background chooses a living sky, your phone wallpaper, a photo of yours, or picture collections. Tick as many collections as you like and they take turns.\n"
                 + "Change picture sets how often: on each unlock, hourly, every 6 hours, daily, weekly, or only when you ask. Tone keeps to dark or light pictures, or dark at night. Dim and Blur help text stand out. The next picture is fetched ahead so changes are instant; Only on Wi-Fi holds downloads for Wi-Fi.\n"

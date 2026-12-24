@@ -113,6 +113,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     if (isDestroyed()) return;
                     applyLook();
                     refresh();
+                    if (!repo.prefs.getBoolean("tourDone", false)) Tour.show(MainActivity.this, repo.prefs);
                 }
             });
         }
@@ -2289,6 +2290,14 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     public void run() { if (!Dots.open(n)) repo.launch(a, null); }
                 });
             }
+            if (!waiting.isEmpty()) {
+                s.item(null, "Clear " + (waiting.size() == 1 ? "this notification" : "these notifications"), "Dismisses them without opening", new Runnable() {
+                    public void run() {
+                        int gone = Dots.clear(a);
+                        Toast.makeText(MainActivity.this, gone == 0 ? "Nothing to clear" : "Cleared", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
         }
         if (repo.hasUsageAccess()) {
             int opens = repo.opensToday(a);
@@ -2376,6 +2385,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     }
                 });
             }
+        });
+        final String tags = repo.prefs.getString("tags:" + a.key, "");
+        s.item(null, "Tags", tags.isEmpty() ? "What it is for, so search finds it" : tags, new Runnable() {
+            public void run() { editTags(a, tags); }
         });
         s.item(null, "Folder", "Now in " + repo.folderName(repo.folderOf(a)), new Runnable() {
             public void run() { chooseFolder(a); }
@@ -3090,6 +3103,48 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             });
             return;
         }
+    }
+
+    /** Asks for an app's tags, offering to fill them in with the model when a key is set. */
+    private void editTags(final AppInfo a, final String now) {
+        final Runnable ask = new Runnable() {
+            public void run() {
+                Picker.ask(MainActivity.this, "Tags for " + a.label + ", separated by commas", now, new Picker.Text() {
+                    public void entered(String words) {
+                        String clean = Tags.join(Tags.parse(words));
+                        repo.prefs.edit().putString("tags:" + a.key, clean).apply();
+                        drawer.filter();
+                    }
+                });
+            }
+        };
+        if (!Brain.ready(this)) { ask.run(); return; }
+        Sheet s = new Sheet(this, "Tags for " + a.label);
+        s.item(null, "Type them", "Words that should find this app", ask);
+        s.item(null, "Suggest with AI", "Sends this app's name to OpenRouter", new Runnable() {
+            public void run() {
+                Toast.makeText(MainActivity.this, "Thinking\u2026", Toast.LENGTH_SHORT).show();
+                final java.util.List<String> one = new ArrayList<String>();
+                one.add(a.label + "|" + a.component.getPackageName());
+                Brain.ask(MainActivity.this, repo.prefs, Tags.RULES, Tags.question(one), 200, new Brain.Reply() {
+                    public void got(String text, String problem) {
+                        if (isDestroyed()) return;
+                        java.util.List<String> found = text == null ? null : Tags.read(text, 1).get(0);
+                        if (found == null) {
+                            Toast.makeText(MainActivity.this, problem != null ? problem : "No suggestion came back", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Picker.ask(MainActivity.this, "Tags for " + a.label + " (edit or keep)", Tags.join(found), new Picker.Text() {
+                            public void entered(String words) {
+                                repo.prefs.edit().putString("tags:" + a.key, Tags.join(Tags.parse(words))).apply();
+                                drawer.filter();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        s.show();
     }
 
     private void crashNotice() {

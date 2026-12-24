@@ -48,7 +48,7 @@ final class AutoBackup {
                 target = DocumentsContract.createDocument(c.getContentResolver(),
                         DocumentsContract.buildDocumentUriUsingTree(tree, root), "application/json", name);
             }
-            byte[] bytes = Backup.write(p).getBytes("UTF-8"); // built first, so a failure can't leave an empty file
+            byte[] bytes = Backup.write(p, ScreenPics.pack(c)).getBytes("UTF-8"); // built first, so a failure can't leave an empty file
             OutputStream out = c.getContentResolver().openOutputStream(target, "wt");
             try { out.write(bytes); } finally { out.close(); }
             p.edit().putLong("autoBackupAt", System.currentTimeMillis()).apply();

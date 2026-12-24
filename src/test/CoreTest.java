@@ -139,24 +139,9 @@ public class CoreTest {
         }
         check(true, "circles stay inside the box without overlapping");
 
-        String u = Wallhaven.url(Wallhaven.PREFIX + "?categories=010&q=girl&ratios=portrait", "abc123", 100, false);
-        check(u.startsWith("https://wallhaven.cc/api/v1/search?purity=100&") && u.contains("categories=010") && u.endsWith("&seed=abc123"), "wallhaven search carries the chosen purity and the seed");
-        check(Wallhaven.url(Wallhaven.PREFIX + "?purity=111&q=x", "s", 110, false).contains("purity=110") && !Wallhaven.url(Wallhaven.PREFIX + "?purity=111&q=x", "s", 110, false).contains("purity=111"), "a source cannot widen the purity");
-        check(Wallhaven.url(Wallhaven.PREFIX + "?q=a&evil=1&categories=1;2", "s", 110, false).indexOf("evil") < 0, "unknown and odd parameters are dropped");
-        check(Wallhaven.url(Wallhaven.PREFIX + "red sky", "s", 110, false).contains("q=red+sky"), "plain words become a search");
-        check(Wallhaven.url(Wallhaven.PREFIX + "   ", "s", 110, false) == null, "empty search refused");
-        check(Wallhaven.clean("https://wallhaven.cc/search?q=Misty%20Hills&categories=100").equals("wallhaven:misty hills"), "search link keeps the words");
-        check(Wallhaven.clean("wallhaven: Neon   Rain").equals("wallhaven:neon rain"), "words tidied");
-        check(Wallhaven.clean("owner/repo") == null, "a repository is not a search");
-        check(Wallhaven.clean("wallhaven:<script>") == null, "odd characters refused");
-        check(Wallhaven.label("wallhaven:red sky").equals("Wallhaven: red sky") && Wallhaven.label(Wallhaven.PREFIX + "?q=x") == null, "labels");
-        check(Wallhaven.url(Wallhaven.PREFIX + "?ratios=portrait&atleast=1080x1920&q=x", "s", 110, true).contains("ratios=4x3%2C5x4%2C1x1") && Wallhaven.url(Wallhaven.PREFIX + "?ratios=portrait&atleast=1080x1920&q=x", "s", 110, true).contains("atleast=1600x1200"), "the inner screen asks for near-square pictures");
-        check(Wallhaven.purity(111, false) == 110 && Wallhaven.purity(111, true) == 111 && Wallhaven.purity(100, true) == 100 && Wallhaven.purity(7, true) == 110, "everything needs a key");
-        check(Wallhaven.allowed("sfw", 100) && !Wallhaven.allowed("sketchy", 100) && Wallhaven.allowed("sketchy", 110) && !Wallhaven.allowed("nsfw", 110) && Wallhaven.allowed("nsfw", 111), "purity gates pictures");
         check(Screens.wide(1812, 2176) && !Screens.wide(904, 2316) && !Screens.wide(1080, 2340), "inner screen is wide, cover and phones are tall");
         check(Museums.url(Museums.MET + "still life", 3).contains("v1.1/search?q=still+life") && Museums.url(Museums.MET + "still life", 3).contains("offset=120"), "the Met search is the current one and pages by day");
         check(Museums.url(Museums.ARTIC + "impressionism", 16).contains("page=2") && Museums.url(Museums.ARTIC + "impressionism", 0).contains("is_public_domain"), "Art Institute search is public domain only");
-        check(Wallhaven.url("wallhaven:cats", "abc", 100, false).contains("purity=100") && Wallhaven.url("wallhaven:cats", "abc", 110, false).contains("purity=110"), "purity keeps its digits");
         check(SearchEngines.shortcut("w tokyo tower", "")[1].equals("https://en.wikipedia.org/w/index.php?search=tokyo+tower") && SearchEngines.shortcut("w", "") == null
                 && SearchEngines.shortcut("zzz hi", "") == null && SearchEngines.shortcut("x hi there", "x=https://example.com/?q=%s")[1].equals("https://example.com/?q=hi+there")
                 && SearchEngines.shortcut("w a", "w=not-a-web-address")[0].equals("Wikipedia"), "web shortcuts");
@@ -227,6 +212,10 @@ public class CoreTest {
         check(Hook.upload("BB", "Ember \"4\"", "my logs!.txt", "line1\nline2").contains("filename=\"my_logs_.txt\"")
                 && Hook.upload("BB", "t", "a.txt", "x").endsWith("--BB--\r\n") && Hook.upload("BB", "Ember \"4\"", "a.txt", "x").contains("{\"content\":\"Ember \\\"4\\\"\"}")
                 && Hook.upload("BB", "t", "a.txt", new String(new char[200000]).replace('\0', 'z')).length() < 151000, "log upload is built safely");
+        check(Tags.parse("Banking, MONEY; banking, a,  pay   bills ,one,two,three,four").toString().equals("[banking, money, pay bills, one, two, three]")
+                && Tags.parse(null).isEmpty() && Tags.parse("<script>alert(1)</script>").toString().equals("[scriptalert1script]"), "tags are tidied and capped");
+        check(Tags.rank("banking, money", "bank") != Match.NONE && Tags.rank("banking, money", "zzz") == Match.NONE && Tags.rank("", "bank") == Match.NONE, "tags are searched");
+        check(Tags.read("1|banking, money\n2|**photos**\nnot an answer\n9|late\n1|dup\n3|", 3).toString().equals("{0=[banking, money], 1=[photos]}"), "tag answers are read");
         check(Hands.kind("com.google.android.calendar") == Hands.CALENDAR && Hands.kind("com.sec.android.app.clockpackage") == Hands.CLOCK && Hands.kind("com.example.notes") == Hands.NONE
                 && Hands.kind(null) == Hands.NONE && Hands.hour(3, 0) == 90f && Hands.hour(12, 30) == 15f && Hands.minute(15, 0) == 90f && Hands.minute(0, 30) == 3f, "live icons");
         check(Goal.nextStreak("", "2026-12-23", 0) == 1 && Goal.nextStreak("2026-12-22", "2026-12-23", 4) == 5 && Goal.nextStreak("2026-12-23", "2026-12-23", 4) == 4
@@ -290,6 +279,5 @@ public class CoreTest {
         check(Museums.clean("Met: Water Lilies").equals("museum:met:water lilies") && Museums.clean("artic sunflowers").equals("museum:artic:sunflowers") && Museums.clean("owner/repo") == null, "typed museum searches");
         check(Museums.articImage("ef96e79b-f481-8114-0804-4bd39c101983").endsWith("/full/1686,/0/default.jpg") && Museums.articImage("../x") == null && Museums.metObject("436535") != null && Museums.metObject("1/../2") == null, "picture addresses are built only from clean ids");
         check(Museums.trusted("https://images.metmuseum.org/CRDImages/a.jpg") && !Museums.trusted("https://images.metmuseum.org.evil.example/a.jpg"), "only the museums' own hosts");
-        check(Wallhaven.seed(20000).length() == 6 && !Wallhaven.seed(20000).equals(Wallhaven.seed(20001)), "seed changes daily");
     }
 }

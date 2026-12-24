@@ -184,12 +184,6 @@ public class RenderTest {
         assertEquals("pictures in the default folder", 16, Walls.images(tree, "backgrounds/").size());
         assertEquals("elementary/wallpapers/backgrounds", Walls.clean("https://github.com/elementary/wallpapers/tree/main/backgrounds"));
         assertNull(Walls.clean("not a repo"));
-        String wh = "{\"data\":[{\"path\":\"https://w.wallhaven.cc/full/aa/a.jpg\",\"purity\":\"sfw\",\"file_size\":900000},"
-                + "{\"path\":\"https://w.wallhaven.cc/full/bb/b.jpg\",\"purity\":\"sketchy\",\"file_size\":900000},"
-                + "{\"path\":\"https://evil.example/c.jpg\",\"purity\":\"sfw\",\"file_size\":900000},"
-                + "{\"path\":\"https://w.wallhaven.cc/full/dd/d.png\",\"purity\":\"sfw\",\"file_size\":90000000}]}";
-        assertEquals("only safe, own-host, not huge", java.util.Arrays.asList("https://w.wallhaven.cc/full/aa/a.jpg"), Walls.pictures(wh, 100));
-        assertEquals("suggestive ones too at 110", 2, Walls.pictures(wh.replace("sketchy", "sketchy"), 110).size());
         assertEquals(java.util.Arrays.asList("ef96e79b-f481-8114-0804-4bd39c101983"), Walls.museumIds(
                 "{\"data\":[{\"image_id\":\"ef96e79b-f481-8114-0804-4bd39c101983\"},{\"image_id\":null},{\"image_id\":\"../evil\"}]}", true));
         assertEquals(java.util.Arrays.asList("11", "22"), Walls.museumIds("{\"total\":2,\"objectIDs\":[11,22]}", false));
@@ -453,7 +447,7 @@ public class RenderTest {
         s.sources();
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         shot(ShadowDialog.getLatestDialog().getWindow().getDecorView(), "s2-sources");
-        for (Walls.Source src : Walls.SOURCES) if (!Walls.bundled(src.spec) && !Wallhaven.is(src.spec) && !Museums.is(src.spec) && !Nasa.is(src.spec)) assertEquals(src.spec, src.spec, Walls.clean(src.spec));
+        for (Walls.Source src : Walls.SOURCES) if (!Walls.bundled(src.spec) && !Museums.is(src.spec) && !Nasa.is(src.spec)) assertEquals(src.spec, src.spec, Walls.clean(src.spec));
     }
 
     @Test @Config(sdk = 34, qualifiers = "w393dp-h851dp-xxhdpi")

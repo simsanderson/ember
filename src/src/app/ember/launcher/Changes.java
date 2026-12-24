@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.7.0", "App tags: hold an app, Edit, Tags, and search finds it by what it is for (banking, photos). With an OpenRouter key, Suggest with AI fills them in for one app, and Settings, Folders, Tag my apps with AI does all of them. Test the controls in Settings, Phone controls tries each control and says which worked. Backups now include the pictures you set for single screens. A gesture tour runs after setup and any time from Help and privacy. Hold an app with waiting messages to clear them. The Wallhaven picture source is gone."},
         {"4.6.0", "Bug reports: if Ember crashes, the crash text now goes to the developer by itself the next time it opens (Settings, Help and privacy, Send crash reports lets you ask first or turn it off). New Send logs to the developer row sends a text file with the version, your phone model, the last crash and Ember's recent log lines. The test report row is gone."},
         {"4.5.4", "Updates need no setup at all: the GitHub address and access token options are gone, and Ember just checks for new versions itself."},
         {"4.5.3", "Removed the old Update address option. Updates come from GitHub only."},

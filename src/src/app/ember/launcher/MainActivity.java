@@ -1256,7 +1256,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
     private void tick() {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (Looks.auto(repo.prefs, hour)) { // the day look or the night look has come round
+        if (Looks.auto(repo.prefs, hour, Wifi.current(this))) { // the day look, the night look or the network's look has come round
             Ui.load(repo.prefs);
             recreate();
             return;
@@ -1857,6 +1857,35 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         s.show();
     }
 
+    /** Newly installed apps get search tags from the model, once tagging has been used. */
+    private void tagNew() {
+        if (!repo.prefs.getBoolean("aiTagged", false) || !repo.prefs.getBoolean("aiTagAuto", true) || !Brain.ready(this)) return;
+        if (System.currentTimeMillis() - repo.prefs.getLong("aiTagFailed", 0) < 3600000L) return;
+        java.util.List<AppInfo> todo = AutoTag.untagged(repo);
+        if (todo.isEmpty()) return;
+        AutoTag.run(this, repo.prefs, todo, 40, new AutoTag.Done() {
+            public void done(int tagged, String problem) {
+                if (problem != null) repo.prefs.edit().putLong("aiTagFailed", System.currentTimeMillis()).apply();
+                else if (!isDestroyed() && tagged > 0) { drawer.filter(); widgets.refreshCards(true); }
+            }
+        });
+    }
+
+    /** Once a month, if asked to, says how many apps have gone unused. */
+    private void tidyNudge() {
+        if (!repo.prefs.getBoolean("tidyNudge", false) || !repo.hasUsageAccess()) return;
+        if (System.currentTimeMillis() - repo.prefs.getLong("tidyAt", 0) < 30L * 86400000L) return;
+        final int n = Tidy.find(repo, 60).size();
+        if (n < 3) return;
+        repo.prefs.edit().putLong("tidyAt", System.currentTimeMillis()).apply();
+        Sheet s = new Sheet(this, n + " apps you haven't opened in 60 days");
+        s.item(null, "Review them", "Remove, hide or keep each one", new Runnable() {
+            public void run() { Tidy.show(MainActivity.this, repo, 60); }
+        });
+        s.item("Not now", new Runnable() { public void run() { } });
+        s.show();
+    }
+
     /** Newly installed apps get a folder from the model, if smart folders are in use. */
     private void sortNew() {
         if (!repo.prefs.getBoolean("aiSorted", false) || !repo.prefs.getBoolean("aiAuto", true)) return;
@@ -1883,6 +1912,8 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                         widgets.refreshCards(true);
                         refresh();
                         sortNew();
+                        tagNew();
+                        tidyNudge();
                     }
                 });
             }
@@ -2291,6 +2322,25 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 });
             }
             if (!waiting.isEmpty()) {
+                int shownActions = 0;
+                for (final android.app.Notification.Action act : waiting.get(0).actions) {
+                    if (act == null || act.title == null || act.actionIntent == null || shownActions >= 2) continue;
+                    shownActions++;
+                    final boolean reply = Dots.wantsText(act);
+                    s.item(null, act.title.toString(), reply ? "Type your reply here" : "From the notification", new Runnable() {
+                        public void run() {
+                            if (!reply) {
+                                Toast.makeText(MainActivity.this, Dots.act(MainActivity.this, act, null) ? "Done" : "That didn't work", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            Picker.ask(MainActivity.this, act.title.toString(), "", new Picker.Text() {
+                                public void entered(String text) {
+                                    Toast.makeText(MainActivity.this, Dots.act(MainActivity.this, act, text) ? "Sent" : "That didn't work", Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+                    });
+                }
                 s.item(null, "Clear " + (waiting.size() == 1 ? "this notification" : "these notifications"), "Dismisses them without opening", new Runnable() {
                     public void run() {
                         int gone = Dots.clear(a);
@@ -2472,6 +2522,15 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         s.tile(Glyph.GEAR, "Settings", new Runnable() { public void run() { settings(); } });
         if (background().equals("repo")) {
             final boolean plain = walls.plain();
+            s.item("Take a screenshot", new Runnable() {
+                public void run() {
+                    if (!PhoneControl.access()) {
+                        Toast.makeText(MainActivity.this, "Turn on Ember's accessibility control first (Settings, Phone controls)", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    main.postDelayed(new Runnable() { public void run() { LockService.global(9); } }, 500); // after this menu has gone
+                }
+            });
             s.item(plain ? "Back to my pictures" : "Plain backdrop", new Runnable() {
                 public void run() {
                     screen();
@@ -3069,7 +3128,12 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         if (now.isEmpty() || now.equals(seen)) return;
         repo.prefs.edit().putString("seenVersion", now).apply();
         if (seen.isEmpty() && !repo.prefs.getBoolean("setupDone", false)) return;
-        Changes.show(this, seen);
+        try {
+            widgets.removeCards("news");
+            widgets.addCard(new org.json.JSONObject().put("type", "news").put("text", "Ember " + now + "\n" + Changes.latest()).put("color", 0), 0);
+        } catch (org.json.JSONException e) {
+            Changes.show(this, seen);
+        }
     }
 
     /** Once a day, looks at the GitHub releases for a newer version. */
@@ -3114,6 +3178,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                         String clean = Tags.join(Tags.parse(words));
                         repo.prefs.edit().putString("tags:" + a.key, clean).apply();
                         drawer.filter();
+                        widgets.refreshCards(true);
                     }
                 });
             }

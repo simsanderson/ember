@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.8.0", "Tags grow up: a Tags tab in the drawer lists them and tapping one searches it, new apps are tagged for you after the first AI tagging, a home card can show every app with a tag (hold empty space, Folder card, pick a #tag), and Copy my tags and Paste tags let you edit them all as text. Hold an app with waiting messages for the notification's own buttons, such as Reply or Mark as read. A look can switch on when you join a chosen Wi-Fi network (Settings, Look, the look, Use it on a Wi-Fi network). Unused apps in Settings, Folders lists apps you installed and haven't opened in 60 days to remove, hide or keep, with an optional monthly reminder. After an update, What's new appears as a card on home. Hold empty space has Take a screenshot."},
         {"4.7.0", "App tags: hold an app, Edit, Tags, and search finds it by what it is for (banking, photos). With an OpenRouter key, Suggest with AI fills them in for one app, and Settings, Folders, Tag my apps with AI does all of them. Test the controls in Settings, Phone controls tries each control and says which worked. Backups now include the pictures you set for single screens. A gesture tour runs after setup and any time from Help and privacy. Hold an app with waiting messages to clear them. The Wallhaven picture source is gone."},
         {"4.6.0", "Bug reports: if Ember crashes, the crash text now goes to the developer by itself the next time it opens (Settings, Help and privacy, Send crash reports lets you ask first or turn it off). New Send logs to the developer row sends a text file with the version, your phone model, the last crash and Ember's recent log lines. The test report row is gone."},
         {"4.5.4", "Updates need no setup at all: the GitHub address and access token options are gone, and Ember just checks for new versions itself."},
@@ -72,6 +73,9 @@ final class Changes {
     };
 
     /** Entries newer than the version given, or just the newest if none is given. */
+    /** What the newest version changed, as one block of text. */
+    static String latest() { return LOG[0][1]; }
+
     static String since(String seen) {
         StringBuilder out = new StringBuilder();
         int shown = 0;

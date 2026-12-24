@@ -128,6 +128,8 @@ final class Cards {
             verse(box);
         } else if (type.equals("folder")) {
             folder(box, s.optString("name"));
+        } else if (type.equals("news")) {
+            news(box, s.optString("text"));
         } else if (type.equals("screentime")) {
             screenTimeCard(box);
         } else if (type.equals("battery")) {
@@ -375,9 +377,24 @@ final class Cards {
         });
     }
 
+    /** What changed in this version. A tap opens the whole list. */
+    private void news(LinearLayout box, String text) {
+        String[] lines = text.split("\n", 2);
+        box.addView(Ui.text(a, lines[0], 13, Ui.ACCENT));
+        TextView body = Ui.text(a, lines.length > 1 ? lines[1] : "", 13, Ui.INK);
+        body.setMaxLines(4);
+        body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        box.addView(body);
+        box.addView(Ui.text(a, "Tap to read more. Hold to remove this card", 11, Ui.DIM));
+        box.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { Changes.show(a, ""); }
+        });
+    }
+
     private void folder(LinearLayout box, String id) {
-        List<AppInfo> list = repo.folderApps(id);
-        box.addView(Ui.text(a, repo.folderName(id), 13, Ui.DIM));
+        boolean tag = id.startsWith("tag:");
+        List<AppInfo> list = tag ? repo.tagged(id.substring(4)) : repo.folderApps(id);
+        box.addView(Ui.text(a, tag ? "#" + id.substring(4) : repo.folderName(id), 13, Ui.DIM));
         LinearLayout row = new LinearLayout(a);
         for (int i = 0; i < 5; i++) {
             View v = list != null && i < list.size() ? icon(list.get(i)) : new View(a);
@@ -640,6 +657,14 @@ final class Cards {
 
     private void pickFolder(final JSONObject s, final Done done) {
         Sheet sheet = new Sheet(a, "Which folder?").searchable("Search folders");
+        for (final java.util.Map.Entry<String, Integer> t : repo.tagCounts().entrySet()) {
+            sheet.item(null, "#" + t.getKey(), t.getValue() + (t.getValue() == 1 ? " app tagged" : " apps tagged"), new Runnable() {
+                public void run() {
+                    put(s, "name", "tag:" + t.getKey());
+                    pickColor(s, done);
+                }
+            });
+        }
         for (final String id : repo.folders(repo.lastScores).keySet()) {
             sheet.item(repo.folderName(id), new Runnable() {
                 public void run() {

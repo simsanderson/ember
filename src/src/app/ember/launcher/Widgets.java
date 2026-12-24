@@ -391,6 +391,7 @@ final class Widgets implements WidgetFrame.Host {
                 : type.equals("battery") || type.equals("storage") || type.equals("screenshots") ? 135
                 : type.equals("screentime") || type.equals("pomodoro") || type.equals("clipboard") ? 130
                 : type.equals("digest") ? 150
+                : type.equals("news") ? 135
                 : type.equals("goalchart") ? 210 : 100;
     }
 

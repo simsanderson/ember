@@ -49,6 +49,30 @@ final class Tags {
         return best;
     }
 
+    /** One line per app: the app's name, a bar, then its tags. Apps without tags are left out. */
+    static String export(List<String[]> labelAndTags) {
+        StringBuilder s = new StringBuilder();
+        for (String[] e : labelAndTags) {
+            List<String> t = parse(e[1]);
+            if (!t.isEmpty() && !e[0].isEmpty()) s.append(e[0].replace('|', ' ').replace('\n', ' ')).append(" | ").append(join(t)).append('\n');
+        }
+        return s.toString();
+    }
+
+    /** Lower-cased app name to its tags, from text written by export() (or by hand). Bad lines are skipped. */
+    static Map<String, String> importText(String text) {
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        if (text == null) return out;
+        for (String line : text.split("\n")) {
+            int bar = line.indexOf('|');
+            if (bar < 1) continue;
+            String name = line.substring(0, bar).trim().toLowerCase(Locale.ROOT);
+            List<String> t = parse(line.substring(bar + 1));
+            if (!name.isEmpty() && !t.isEmpty()) out.put(name, join(t));
+        }
+        return out;
+    }
+
     static String question(List<String> apps) {
         StringBuilder q = new StringBuilder();
         for (int i = 0; i < apps.size(); i++) q.append(i + 1).append('|').append(apps.get(i)).append('\n');

@@ -152,7 +152,7 @@ final class Looks {
     static void delete(SharedPreferences p, String name) {
         List<String> names = names(p);
         names.remove(name);
-        SharedPreferences.Editor e = p.edit().remove("look:" + name).remove("lookWhen:" + name).putString("lookNames", join(names));
+        SharedPreferences.Editor e = p.edit().remove("look:" + name).remove("lookWhen:" + name).remove("lookWifi:" + name).putString("lookNames", join(names));
         if (name.equals(p.getString("lookDay", ""))) e.remove("lookDay");
         if (name.equals(p.getString("lookNight", ""))) e.remove("lookNight");
         e.apply();
@@ -176,9 +176,19 @@ final class Looks {
         return p.getString("look:" + name, null) == null ? "" : name;
     }
 
-    /** Switches to the look for this hour if it isn't the one in use. True when something changed. */
-    static boolean auto(SharedPreferences p, int hour) {
-        String w = wanted(p, hour);
+    /** The look tied to the Wi-Fi network the phone is on, or "". */
+    static String byNetwork(SharedPreferences p, String ssid) {
+        if (ssid == null || ssid.isEmpty()) return "";
+        for (String name : names(p)) if (ssid.equals(p.getString("lookWifi:" + name, ""))) return name;
+        return "";
+    }
+
+    static boolean auto(SharedPreferences p, int hour) { return auto(p, hour, ""); }
+
+    /** Switches to the look for this network or hour if it isn't the one in use. True when something changed. */
+    static boolean auto(SharedPreferences p, int hour, String ssid) {
+        String w = byNetwork(p, ssid);
+        if (w.isEmpty()) w = wanted(p, hour);
         if (w.isEmpty() || w.equals(p.getString("lookNow", ""))) return false;
         boolean ok = apply(p, w);
         p.edit().putString("lookNow", w).apply();

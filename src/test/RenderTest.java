@@ -270,6 +270,13 @@ public class RenderTest {
         assertTrue(Looks.auto(p, 22));
         assertEquals(5, p.getInt("accentChoice", 0));
         assertTrue(!Looks.auto(p, 23));
+        p.edit().putString("lookWifi:Blue", "Home Net").apply();
+        assertEquals("Blue", Looks.byNetwork(p, "Home Net"));
+        assertEquals("", Looks.byNetwork(p, "Cafe") + Looks.byNetwork(p, ""));
+        assertTrue(Looks.auto(p, 22, "Home Net")); // the network's look beats the night look
+        assertEquals(2, p.getInt("accentChoice", 0));
+        assertTrue(Looks.auto(p, 22, "Cafe")); // away again: the night look returns
+        assertEquals(5, p.getInt("accentChoice", 0));
         Looks.delete(p, "Gold");
         assertEquals("", Looks.wanted(p, 22));
         p.edit().putInt("headerStyle", 1).putInt("headerBackdrop", 2).putInt("goalMin", 120).putBoolean("agenda", false).apply();
@@ -2017,7 +2024,7 @@ public class RenderTest {
         List<Object> waiting = new ArrayList<Object>();
         java.lang.reflect.Constructor<?> note = Class.forName("app.ember.launcher.Dots$Note").getDeclaredConstructors()[0];
         note.setAccessible(true);
-        waiting.add(note.newInstance("id", "Nikki", "See you at nine", null, false));
+        waiting.add(note.newInstance("id", "Nikki", "See you at nine", null, false, null));
         field("notes").set(null, java.util.Collections.singletonMap(key, waiting));
         field("totals").set(null, java.util.Collections.singletonMap(key, 3));
         Dots.active = java.util.Collections.singleton(key);

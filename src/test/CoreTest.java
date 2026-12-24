@@ -216,6 +216,13 @@ public class CoreTest {
                 && Tags.parse(null).isEmpty() && Tags.parse("<script>alert(1)</script>").toString().equals("[scriptalert1script]"), "tags are tidied and capped");
         check(Tags.rank("banking, money", "bank") != Match.NONE && Tags.rank("banking, money", "zzz") == Match.NONE && Tags.rank("", "bank") == Match.NONE, "tags are searched");
         check(Tags.read("1|banking, money\n2|**photos**\nnot an answer\n9|late\n1|dup\n3|", 3).toString().equals("{0=[banking, money], 1=[photos]}"), "tag answers are read");
+        java.util.List<String[]> tagRows = new java.util.ArrayList<String[]>();
+        tagRows.add(new String[] {"Bank|One", "banking, money"});
+        tagRows.add(new String[] {"Camera", ""});
+        tagRows.add(new String[] {"Maps", "Travel, maps,travel"});
+        String exported = Tags.export(tagRows);
+        check(exported.equals("Bank One | banking, money\nMaps | travel, maps\n") && Tags.importText(exported).toString().equals("{bank one=banking, money, maps=travel, maps}")
+                && Tags.importText("no bar here\n| x\nA |  \nB | ok").toString().equals("{b=ok}") && Tags.importText(null).isEmpty(), "tags export and import");
         check(Hands.kind("com.google.android.calendar") == Hands.CALENDAR && Hands.kind("com.sec.android.app.clockpackage") == Hands.CLOCK && Hands.kind("com.example.notes") == Hands.NONE
                 && Hands.kind(null) == Hands.NONE && Hands.hour(3, 0) == 90f && Hands.hour(12, 30) == 15f && Hands.minute(15, 0) == 90f && Hands.minute(0, 30) == 3f, "live icons");
         check(Goal.nextStreak("", "2026-12-23", 0) == 1 && Goal.nextStreak("2026-12-22", "2026-12-23", 4) == 5 && Goal.nextStreak("2026-12-23", "2026-12-23", 4) == 4

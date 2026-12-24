@@ -35,3 +35,6 @@ Uninstalling Ember deletes everything it keeps. Permissions can be withdrawn in 
 
 ## Notifications
 If you turn on notification access, Ember shows a badge on apps with something waiting and, in an app's hold menu, the first lines of those notifications. They are held in memory only: never saved, never sent anywhere. Turn "Messages in the hold menu" off to show badges only.
+
+## Wi-Fi name
+If you tie a look to a Wi-Fi network, Android requires the precise location permission before an app may read the network's name. Ember reads the name only to compare it with the one you typed, on your phone, and never stores or sends your location.

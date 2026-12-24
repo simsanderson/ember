@@ -548,6 +548,9 @@ public final class SettingsActivity extends Activity {
                             w.show();
                         }
                     });
+                    s.item("Use it on a Wi-Fi network\u2026", new Runnable() {
+                        public void run() { wifiLook(look); }
+                    });
                     s.item("Use it by day", new Runnable() {
                         public void run() { prefs.edit().putString("lookDay", look).apply(); draw(); }
                     });
@@ -805,6 +808,7 @@ public final class SettingsActivity extends Activity {
                     "Sends app names and package ids to OpenRouter, charged to your key", null, new Runnable() {
                 public void run() { smartSort(); }
             });
+            toggle("Tag new apps too", "After the first tagging, each install gets tags for you", "aiTagAuto", true);
             row(tagging ? "Tagging\u2026" : "Tag my apps with AI", "Adds search tags such as banking or photos to apps that have none. Sends app names and package ids to OpenRouter, charged to your key", null, new Runnable() {
                 public void run() { tagApps(); }
             });
@@ -822,6 +826,16 @@ public final class SettingsActivity extends Activity {
             });
         }
         heading("APP LIST");
+        row("Copy my tags", "One line per app, to edit anywhere", null, new Runnable() {
+            public void run() { copyTags(); }
+        });
+        row("Paste tags", "Reads lines like \u201CBank | banking, money\u201D from the clipboard", null, new Runnable() {
+            public void run() { pasteTags(); }
+        });
+        row("Unused apps", "Apps you installed and haven't opened in 60 days, to remove, hide or keep. Needs usage access", null, new Runnable() {
+            public void run() { repo.load(); Tidy.show(SettingsActivity.this, repo, 60); }
+        });
+        toggle("Monthly tidy reminder", "Once a month, if three or more apps have gone unused", "tidyNudge", false);
         row("Copy my app list", "Each app and the folder it is in, to paste anywhere", null, new Runnable() {
             public void run() { copyApps(); }
         });
@@ -1370,54 +1384,80 @@ public final class SettingsActivity extends Activity {
         s.show();
     }
 
+    private void wifiLook(final String look) {
+        if (!Wifi.allowed(this)) {
+            Toast.makeText(this, "Android only tells apps the Wi-Fi name if they may see your precise location. Ember uses it for nothing else", Toast.LENGTH_LONG).show();
+            requestPermissions(new String[] {Wifi.PERMISSION}, 2);
+            return;
+        }
+        String now = Wifi.current(this);
+        Picker.ask(this, "Wi-Fi network name for " + look + " (empty removes it)", prefs.getString("lookWifi:" + look, now), new Picker.Text() {
+            public void entered(String text) {
+                String t = text.trim();
+                if (t.isEmpty()) prefs.edit().remove("lookWifi:" + look).apply();
+                else prefs.edit().putString("lookWifi:" + look, t).apply();
+                Toast.makeText(SettingsActivity.this, t.isEmpty() ? "Removed" : look + " will switch on when you join " + t, Toast.LENGTH_LONG).show();
+                draw();
+            }
+        });
+    }
+
     private boolean tagging;
 
     /** Asks the model for tags for every app that has none, a batch at a time. */
     private void tagApps() {
-        if (tagging) return;
-        final java.util.List<AppInfo> todo = new java.util.ArrayList<AppInfo>();
-        for (AppInfo a : repo.apps) if (a.component != null && repo.prefs.getString("tags:" + a.key, "").isEmpty()) todo.add(a);
+        if (tagging || AutoTag.running) return;
+        java.util.List<AppInfo> todo = AutoTag.untagged(repo);
         if (todo.isEmpty()) {
             Toast.makeText(this, "Every app already has tags", Toast.LENGTH_SHORT).show();
             return;
         }
         tagging = true;
         draw();
-        tagBatch(todo, 0, 0);
-    }
-
-    private void tagBatch(final java.util.List<AppInfo> todo, final int from, final int done) {
-        if (from >= todo.size() || isDestroyed()) {
-            tagging = false;
-            if (!isDestroyed()) {
-                Toast.makeText(this, "Tagged " + done + " apps", Toast.LENGTH_LONG).show();
+        AutoTag.run(this, prefs, todo, Integer.MAX_VALUE, new AutoTag.Done() {
+            public void done(int tagged, String problem) {
+                tagging = false;
+                if (isDestroyed()) return;
+                Toast.makeText(SettingsActivity.this, problem == null ? "Tagged " + tagged + " apps"
+                        : problem + (tagged > 0 ? ". Tagged " + tagged + " first" : ""), Toast.LENGTH_LONG).show();
                 draw();
             }
+        });
+    }
+
+    private void copyTags() {
+        repo.load();
+        java.util.List<String[]> rows = new java.util.ArrayList<String[]>();
+        for (AppInfo a : repo.apps) rows.add(new String[] {a.label, prefs.getString("tags:" + a.key, "")});
+        String text = Tags.export(rows);
+        if (text.isEmpty()) {
+            Toast.makeText(this, "No app has tags yet", Toast.LENGTH_SHORT).show();
             return;
         }
-        final java.util.List<AppInfo> part = todo.subList(from, Math.min(todo.size(), from + 40));
-        java.util.List<String> lines = new java.util.ArrayList<String>();
-        for (AppInfo a : part) lines.add(a.label + "|" + a.component.getPackageName());
-        Brain.ask(this, prefs, Tags.RULES, Tags.question(lines), 4000, new Brain.Reply() {
-            public void got(String text, String problem) {
-                if (text == null) {
-                    tagging = false;
-                    if (!isDestroyed()) {
-                        Toast.makeText(SettingsActivity.this, (problem == null ? "It didn't work" : problem) + (done > 0 ? ". Tagged " + done + " first" : ""), Toast.LENGTH_LONG).show();
-                        draw();
-                    }
-                    return;
-                }
-                int saved = 0;
-                SharedPreferences.Editor e = prefs.edit();
-                for (java.util.Map.Entry<Integer, java.util.List<String>> t : Tags.read(text, part.size()).entrySet()) {
-                    e.putString("tags:" + part.get(t.getKey()).key, Tags.join(t.getValue()));
-                    saved++;
-                }
-                e.apply();
-                tagBatch(todo, from + 40, done + saved);
-            }
-        });
+        ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Ember tags", text));
+        Toast.makeText(this, "Tags copied. Paste them anywhere to edit, then use Paste tags", Toast.LENGTH_LONG).show();
+    }
+
+    private void pasteTags() {
+        String clip = "";
+        try {
+            android.content.ClipData d = ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+            if (d != null && d.getItemCount() > 0 && d.getItemAt(0).getText() != null) clip = d.getItemAt(0).getText().toString();
+        } catch (RuntimeException ignored) { }
+        java.util.Map<String, String> found = Tags.importText(clip);
+        if (found.isEmpty()) {
+            Toast.makeText(this, "Copy lines like \u201CBank | banking, money\u201D first", Toast.LENGTH_LONG).show();
+            return;
+        }
+        repo.load();
+        int n = 0;
+        SharedPreferences.Editor e = prefs.edit();
+        for (AppInfo a : repo.apps) {
+            String t = found.get(a.label.toLowerCase(java.util.Locale.ROOT));
+            if (t != null) { e.putString("tags:" + a.key, t); n++; }
+        }
+        e.apply();
+        Toast.makeText(this, "Tags set for " + n + " apps", Toast.LENGTH_LONG).show();
     }
 
     private void smartSort() {

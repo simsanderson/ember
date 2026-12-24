@@ -2,6 +2,7 @@ package app.ember.launcher;
 
 import android.app.Notification;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -37,8 +38,10 @@ public final class Dots extends NotificationListenerService {
         final String id, title, text;
         final android.app.PendingIntent open;
         final boolean goesWhenOpened;
-        Note(String id, String title, String text, android.app.PendingIntent open, boolean goes) {
+        final Notification.Action[] actions;
+        Note(String id, String title, String text, android.app.PendingIntent open, boolean goes, Notification.Action[] actions) {
             this.id = id; this.title = title; this.text = text; this.open = open; this.goesWhenOpened = goes;
+            this.actions = actions == null ? new Notification.Action[0] : actions;
         }
     }
 
@@ -85,6 +88,32 @@ public final class Dots extends NotificationListenerService {
             } catch (RuntimeException ignored) { }
         }
         return true;
+    }
+
+    /** True when this action wants some typed text, such as Reply. */
+    static boolean wantsText(Notification.Action a) {
+        return a.getRemoteInputs() != null && a.getRemoteInputs().length > 0;
+    }
+
+    /** Runs one of a notification's own buttons, such as Mark as read or Reply (with text). */
+    static boolean act(Context c, Notification.Action a, String reply) {
+        if (a == null || a.actionIntent == null) return false;
+        try {
+            if (wantsText(a)) {
+                if (reply == null || reply.trim().isEmpty()) return false;
+                android.app.RemoteInput[] inputs = a.getRemoteInputs();
+                android.os.Bundle results = new android.os.Bundle();
+                for (android.app.RemoteInput in : inputs) results.putCharSequence(in.getResultKey(), reply.trim());
+                Intent fill = new Intent();
+                android.app.RemoteInput.addResultsToIntent(inputs, fill, results);
+                a.actionIntent.send(c, 0, fill);
+            } else {
+                a.actionIntent.send();
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** Dismisses every waiting notification of an app. Returns how many it asked Android to clear. */
@@ -161,7 +190,7 @@ public final class Dots extends NotificationListenerService {
                 java.util.List<Note> list = found.get(key);
                 if (list == null) found.put(key, list = new java.util.ArrayList<Note>());
                 list.add(new Note(n.getKey(), line(title, 60), line(text, 120), note.contentIntent,
-                        (flags & Notification.FLAG_AUTO_CANCEL) != 0));
+                        (flags & Notification.FLAG_AUTO_CANCEL) != 0, note.actions));
             }
         } catch (RuntimeException e) {
             return; // the system can revoke access between calls

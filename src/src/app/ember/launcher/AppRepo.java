@@ -208,6 +208,25 @@ final class AppRepo {
         return out;
     }
 
+    /** Tags in use and how many visible apps carry each, in alphabetical order. */
+    java.util.Map<String, Integer> tagCounts() {
+        java.util.Map<String, Integer> out = new java.util.TreeMap<String, Integer>();
+        for (AppInfo a : visible()) {
+            for (String t : Tags.parse(prefs.getString("tags:" + a.key, ""))) {
+                Integer n = out.get(t);
+                out.put(t, n == null ? 1 : n + 1);
+            }
+        }
+        return out;
+    }
+
+    /** The visible apps that carry this tag. */
+    List<AppInfo> tagged(String tag) {
+        List<AppInfo> out = new ArrayList<AppInfo>();
+        for (AppInfo a : visible()) if (Tags.parse(prefs.getString("tags:" + a.key, "")).contains(tag)) out.add(a);
+        return out;
+    }
+
     List<AppInfo> visible() {
         Set<String> away = focused(), secret = set("privateApps");
         List<AppInfo> out = new ArrayList<AppInfo>();

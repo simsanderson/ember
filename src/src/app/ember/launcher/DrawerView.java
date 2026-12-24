@@ -46,7 +46,7 @@ final class DrawerView extends LinearLayout {
     private final BaseAdapter adapter;
     private final LinearLayout tabs;
     private final android.widget.FrameLayout body;
-    private final TextView foldersTab, allTab;
+    private final TextView foldersTab, allTab, tagsTab;
     private final GridView folderGrid;
     private final BaseAdapter folderAdapter;
     private final List<String> folderNames = new ArrayList<String>();
@@ -110,11 +110,15 @@ final class DrawerView extends LinearLayout {
         allTab = Ui.pill(c, "All apps", new OnClickListener() {
             public void onClick(View v) { show(ALL); }
         });
+        tagsTab = Ui.pill(c, "Tags", new OnClickListener() {
+            public void onClick(View v) { chooseTag(); }
+        });
         LayoutParams tp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
         tp.setMargins(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
         tabs.addView(foldersTab, tp);
         tabs.addView(sectionsTab, tp);
         tabs.addView(allTab, tp);
+        tabs.addView(tagsTab, tp);
         LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         tl.setMargins(Ui.dp(c, 12), Ui.dp(c, 4), Ui.dp(c, 12), Ui.dp(c, 4));
         addView(tabs, tl);
@@ -939,6 +943,21 @@ final class DrawerView extends LinearLayout {
         search.setSelection(text.length());
     }
 
+    /** A list of the tags in use; picking one searches for it. */
+    private void chooseTag() {
+        if (!(getContext() instanceof android.app.Activity)) return;
+        Sheet s = new Sheet((android.app.Activity) getContext(), "Tags").searchable("Search tags");
+        for (final Map.Entry<String, Integer> t : repo.tagCounts().entrySet()) {
+            s.item(null, "#" + t.getKey(), t.getValue() + (t.getValue() == 1 ? " app" : " apps"), new Runnable() {
+                public void run() {
+                    search.setText(t.getKey());
+                    search.setSelection(search.getText().length());
+                }
+            });
+        }
+        s.show();
+    }
+
     private LinearLayout group() {
         LinearLayout g = new LinearLayout(getContext());
         g.setOrientation(VERTICAL);
@@ -1046,6 +1065,7 @@ final class DrawerView extends LinearLayout {
         body.setVisibility(browsing && !tiles && !asSections ? VISIBLE : GONE);
         results.setVisibility(q.isEmpty() && !searchOnly ? GONE : VISIBLE);
         tabs.setVisibility(browsing ? VISIBLE : GONE);
+        tagsTab.setVisibility(repo.tagCounts().isEmpty() ? GONE : VISIBLE);
         switches.setVisibility(browsing ? VISIBLE : GONE);
         foldersTab.setAlpha(mode() == TILES ? 1 : 0.5f);
         sectionsTab.setAlpha(mode() == SECTIONS ? 1 : 0.5f);

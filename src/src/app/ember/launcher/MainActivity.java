@@ -2535,7 +2535,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             });
             s.tile(Glyph.FOLDER, "App folder", new Runnable() { public void run() { newFolder(into, intoView, goTo); } });
         }
-        s.tile(Glyph.FOLDER, "Folder", new Runnable() { public void run() { addFolder(); } });
+        s.tile(Glyph.FOLDER, "New folder", new Runnable() { public void run() { addFolder(); } });
         s.tile(Glyph.FOCUS, "Screen time", new Runnable() { public void run() { TimeHub.show(MainActivity.this, repo, null); } });
         final int here = pager.pressed;
         s.tile(Glyph.PICTURE, "Pictures", new Runnable() { public void run() { pictureMenu(); } });
@@ -2866,6 +2866,24 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
     private void addFolder() {
         Sheet s = new Sheet(this, "Which folder?").searchable("Search folders");
+        s.item(null, "+ New folder", "Choose a name and the apps in it", new Runnable() {
+            public void run() {
+                Picker.ask(MainActivity.this, "Folder name", "", new Picker.Text() {
+                    public void entered(final String typed) {
+                        final String name = typed.trim();
+                        if (name.isEmpty() || name.equalsIgnoreCase("New")) return;
+                        Picker.show(MainActivity.this, "Choose apps for " + name, repo.visible(), new ArrayList<String>(), Integer.MAX_VALUE, new Picker.Done() {
+                            public void picked(List<String> keys) {
+                                String id = repo.createFolder(name);
+                                repo.setFolderApps(id, keys);
+                                drawer.filter();
+                                folderToHome(id);
+                            }
+                        });
+                    }
+                });
+            }
+        });
         for (final String id : repo.folders(repo.lastScores).keySet()) {
             if (id.equals("New")) continue;
             s.item(repo.folderName(id), new Runnable() { public void run() { placeFolder(id); } });

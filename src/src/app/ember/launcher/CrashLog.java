@@ -102,6 +102,60 @@ final class CrashLog {
         }
     }
 
+    /** Everything useful for a bug report: version, phone, the last crash and Ember's own recent log lines. No names, apps or places. */
+    static String logs(Context c) {
+        StringBuilder s = new StringBuilder();
+        String version = "?";
+        try {
+            version = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        s.append("Ember ").append(version).append(", Android ").append(Build.VERSION.RELEASE).append(", ")
+                .append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n").append(new java.util.Date()).append("\n\n");
+        String crash = read(c);
+        s.append("LAST CRASH\n").append(crash.isEmpty() ? "none\n" : crash).append("\n\nRECENT LOG\n");
+        Process p = null;
+        try {
+            p = new ProcessBuilder("logcat", "-d", "-t", "1500").redirectErrorStream(true).start(); // an app only sees its own lines
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"));
+            String line;
+            while ((line = r.readLine()) != null) s.append(line).append('\n');
+        } catch (Exception e) {
+            s.append("(the log couldn't be read)\n");
+        } finally {
+            if (p != null) p.destroy();
+        }
+        return s.toString();
+    }
+
+    /** Sends the logs as a file. Slow; call off the main thread. @return whether Discord accepted it */
+    static boolean sendLogs(Context c) {
+        String url = hook();
+        if (!Hook.valid(url)) return false;
+        String boundary = "ember" + Long.toHexString(System.nanoTime());
+        java.net.HttpURLConnection h = null;
+        try {
+            h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            h.setConnectTimeout(10000);
+            h.setReadTimeout(20000);
+            h.setRequestMethod("POST");
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+            h.setRequestProperty("User-Agent", "Ember-launcher");
+            String version = "?";
+            try {
+                version = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+            String body = Hook.upload(boundary, "Ember " + version + " logs from " + Build.MANUFACTURER + " " + Build.MODEL, "ember-logs.txt", logs(c));
+            try (java.io.OutputStream out = h.getOutputStream()) { out.write(body.getBytes("UTF-8")); }
+            int code = h.getResponseCode();
+            return code >= 200 && code < 300;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
     /** Sends a short test message so the developer can see the link works. @return whether Discord accepted it */
     static boolean sendTest(Context c) {
         String url = hook();
@@ -130,8 +184,8 @@ final class CrashLog {
         }
     }
 
-    /** The user's choice: 0 ask after a crash, 1 always send, 2 never. */
-    static int choice(android.content.SharedPreferences p) { return p.getInt("crashShare", 0); }
+    /** The user's choice: 0 ask after a crash, 1 always send (the default), 2 never. */
+    static int choice(android.content.SharedPreferences p) { return p.getInt("crashShare", 1); }
 
     static void clear(Context c) {
         file(c).delete();

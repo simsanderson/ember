@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.6.0", "Bug reports: if Ember crashes, the crash text now goes to the developer by itself the next time it opens (Settings, Help and privacy, Send crash reports lets you ask first or turn it off). New Send logs to the developer row sends a text file with the version, your phone model, the last crash and Ember's recent log lines. The test report row is gone."},
         {"4.5.4", "Updates need no setup at all: the GitHub address and access token options are gone, and Ember just checks for new versions itself."},
         {"4.5.3", "Removed the old Update address option. Updates come from GitHub only."},
         {"4.5.2", "Help and privacy is tidier: What's new, Check for updates, How to use Ember, Privacy and crash reports stay on top. The update source, GitHub token, Restart home, Run setup again and Send a test report moved under More options."},

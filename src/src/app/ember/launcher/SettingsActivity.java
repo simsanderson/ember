@@ -975,14 +975,30 @@ public final class SettingsActivity extends Activity {
             public void run() { privacy(); }
         });
         if (CrashLog.canSend()) {
-            cycle("Send crash reports", "crashShare", 0, new String[] {"Ask me", "Always", "Never"}, new int[] {0, 1, 2});
+            cycle("Send crash reports", "crashShare", 1, new String[] {"Ask me", "Always", "Never"}, new int[] {0, 1, 2});
+        }
+        if (CrashLog.canSend()) {
+            row("Send logs to the developer", "A text file with Ember's version, your phone's model, the last crash and Ember's recent log lines. Nothing else", null, new Runnable() {
+                public void run() {
+                    Toast.makeText(SettingsActivity.this, "Sending\u2026", Toast.LENGTH_SHORT).show();
+                    final android.content.Context app = getApplicationContext();
+                    new Thread() {
+                        @Override public void run() {
+                            final boolean ok = CrashLog.sendLogs(app);
+                            runOnUiThread(new Runnable() {
+                                public void run() { Toast.makeText(app, ok ? "Logs sent. Thank you" : "Couldn't send them. Check your connection", Toast.LENGTH_LONG).show(); }
+                            });
+                        }
+                    }.start();
+                }
+            });
         }
         if (!CrashLog.read(this).isEmpty()) {
             row("Copy the last crash report", "Stays on this phone until you paste it somewhere", null, new Runnable() {
                 public void run() { CrashLog.copy(SettingsActivity.this); }
             });
         }
-        row("More options", helpMore ? "Hide the rarely needed ones" : "Restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
+        row("More options", helpMore ? "Hide the rarely needed ones" : "Restart home, setup again", helpMore ? "Hide" : "Show", new Runnable() {
             public void run() { helpMore = !helpMore; draw(); }
         });
         if (helpMore) {
@@ -997,21 +1013,6 @@ public final class SettingsActivity extends Activity {
         row("Run setup again", null, null, new Runnable() {
             public void run() { Setup.show(SettingsActivity.this, prefs, new Runnable() { public void run() { draw(); } }); }
         });
-        if (CrashLog.canSend()) {
-            row("Send a test report", "Checks that crash reports reach the developer", null, new Runnable() {
-                public void run() {
-                    final android.content.Context app = getApplicationContext();
-                    new Thread() {
-                        @Override public void run() {
-                            final boolean ok = CrashLog.sendTest(app);
-                            runOnUiThread(new Runnable() {
-                                public void run() { Toast.makeText(app, ok ? "Test report sent" : "Couldn't reach it", Toast.LENGTH_LONG).show(); }
-                            });
-                        }
-                    }.start();
-                }
-            });
-        }
         }
         heading("IF A SWITCH IS GREYED OUT");
         row("Allow restricted settings", "Open App info, tap \u22EE, choose Allow restricted settings, then try again", null, new Runnable() {
@@ -1340,7 +1341,7 @@ public final class SettingsActivity extends Activity {
         new android.app.AlertDialog.Builder(this, Ui.alertTheme()).setTitle("Privacy")
                 .setMessage("Ember has no account, ads, analytics or server.\n\n"
                         + "Stays on your phone: app usage, notification senders, what's playing, calendar, contacts, file names, "
-                        + "folders, notes and crash reports.\n\n"
+                        + "folders and notes. Crash reports and logs are sent only as described in Help and privacy.\n\n"
                         + "Leaves your phone only for features you use:\n"
                         + "\u2022 Weather: your location rounded to about 1 km, to open-meteo.com and your phone's geocoder\n"
                         + "\u2022 Picture backgrounds: a download from GitHub, Wallhaven or a museum, whichever sources you tick\n"

@@ -1,6 +1,6 @@
 # Ember privacy policy
 
-Ember has no account, no ads, no analytics and no server of its own. The developer receives nothing unless you choose to send a crash report.
+Ember has no account, no ads, no analytics and no server of its own. The developer receives nothing unless a crash report is sent (automatic, and you can turn it off) or you tap Send logs to the developer.
 
 ## Stays on your phone
 Which apps you use and when (to rank them), notifications (for badges and the hold-menu preview), what is playing (for the
@@ -13,7 +13,8 @@ music bar), calendar events, contacts, file names, folders, notes, settings and 
 | Picture backgrounds | An ordinary download request (your IP address, and the search words for a Wallhaven or museum source). With "Get the next one ahead" on, the following picture is downloaded in advance | GitHub, Wallhaven, the Art Institute of Chicago or The Met, whichever sources you tick |
 | Update check | An ordinary request to GitHub about once a day (your IP address and the repository name), unless turned off in Settings. Nothing is installed without your confirmation | GitHub |
 | AI folder sorting | App names and package ids | OpenRouter and the model you choose, using your key |
-| Crash reports, only if you tap "Send it to the developer" after a crash or set Settings to "Always" | The crash text, Ember's version and your phone's make and model. No apps, names or locations | The developer's Discord channel |
+| Crash reports, sent automatically after a crash unless you set Settings, Help and privacy, Send crash reports to "Ask me" or "Never" | The crash text, Ember's version and your phone's make and model. No apps, names or locations | The developer's Discord channel |
+| Logs, only when you tap Send logs to the developer | A text file: Ember's version, your phone's make and model, the last crash and Ember's own recent log lines. No apps, names or locations | The developer's Discord channel |
 | Currency in search, if you turn it on | The two currency codes you typed (such as USD and EUR) | frankfurter.app, which serves European Central Bank rates |
 | Verse of the day, if you choose Online | Which passage, such as John 3:16 | bible-api.com (King James Version, public domain) |
 | Saying of the day, if you choose ZenQuotes or your own list | An ordinary download request (your IP address) | zenquotes.io, or the web address you entered |

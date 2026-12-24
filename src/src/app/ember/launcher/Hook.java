@@ -12,6 +12,17 @@ final class Hook {
     /** The message body Discord expects, with the report in a code block, cut to fit its 2000-letter limit. */
     static String body(String report) { return body("Ember crash", report); }
 
+    /** A Discord upload of one text file with a short message, as multipart form data. */
+    static String upload(String boundary, String title, String fileName, String text) {
+        String t = text == null ? "" : text;
+        if (t.length() > 150000) t = t.substring(t.length() - 150000); // the newest part
+        String name = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        return "--" + boundary + "\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"
+                + "{\"content\":\"" + title.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}\r\n"
+                + "--" + boundary + "\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"" + name + "\"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"
+                + t + "\r\n--" + boundary + "--\r\n";
+    }
+
     static String body(String title, String report) {
         String r = report == null ? "" : report.replace("```", "'''");
         if (r.length() > 1800) r = r.substring(0, 1800) + "\n\u2026";

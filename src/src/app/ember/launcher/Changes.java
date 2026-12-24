@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.11.4", "Picture sources: removed Sports cars, Portraits of well-known people, Soft tones, both flower sources, Imaginary creatures, Illustrated portraits and Doraemon. Wildlife photos stays."},
         {"4.11.3", "Fixes the GitHub rate limit and 403 errors: update checks now use GitHub\u2019s web address, not its limited API, and picture lists from repositories are kept for a week."},
         {"4.11.2", "You can now make a new folder from the home screen: hold empty space, New folder, then + New folder to name it and choose its apps. It appears on home and in the drawer."},
         {"4.11.1", "Home fills in sooner after Ember starts or an app is installed: the app list and icons are now prepared on several threads at once."},

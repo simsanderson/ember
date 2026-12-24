@@ -361,17 +361,9 @@ public final class SettingsActivity extends Activity {
                 }
             }
         });
-        final boolean mono = bg.equals("repo") && walls.chosen().size() == 1 && walls.repo().equals(Walls.BLACK_AND_WHITE);
-        row("Black and white pictures", "A new one daily from " + walls.blackAndWhite().size() + " checked pictures",
-                mono ? "\u2713" : null, new Runnable() {
-            public void run() {
-                walls.choose(Walls.BLACK_AND_WHITE);
-                draw();
-            }
-        });
-        row("Choose picture repositories", bg.equals("repo") && !mono ? "Now: " + (walls.chosen().size() > 1
+        row("Choose picture repositories", bg.equals("repo") ? "Now: " + (walls.chosen().size() > 1
                 ? walls.chosen().size() + " sources taking turns" : sourceName(walls.repo()))
-                : Walls.SOURCES.length + " to pick from, or add your own", bg.equals("repo") && !mono ? "\u2713" : null, new Runnable() {
+                : Walls.SOURCES.length + " to pick from, or add your own", bg.equals("repo") ? "\u2713" : null, new Runnable() {
             public void run() { sources(); }
         });
         if (bg.equals("repo")) {

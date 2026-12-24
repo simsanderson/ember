@@ -25,31 +25,20 @@ import java.util.Locale;
 
 /** Daily background pictures from public GitHub repositories and museums. The only part of Ember that goes online for pictures. */
 final class Walls {
-    /** 16 photos, each free to use: see debian/copyright in that repository. */
-    static final String DEFAULT = "elementary/wallpapers/backgrounds";
-
-    /** Not a repository: a bundled list of pictures whose pixels were checked to be black and white. */
-    static final String BLACK_AND_WHITE = "builtin:blackandwhite";
-    /** Not a repository either: scenery picked by eye from a collection that also holds character art. */
-    static final String ANIME_SCENERY = "builtin:animescenery";
-
-    /** Also a bundled list: drawn portraits picked by eye from the same collection. */
-    static final String ANIME_PORTRAITS = "builtin:animeportraits";
-
-    /** A short bundled list of paintings, prints and moody art, picked by eye. */
-    static final String ARTWORK = "builtin:artwork";
+    /** Pictures drawn to fit a phone, picked by eye: skies, trees, lakes and coasts. A bundled list, not a repository. */
+    static final String NATURE = "builtin:naturephone";
+    static final String DEFAULT = NATURE;
 
     /** The pictures the user saved from the Pictures menu, kept on the phone. */
     static final String LOVED = "builtin:loved";
 
     static boolean bundled(String spec) {
-        return spec.equals(BLACK_AND_WHITE) || spec.equals(ANIME_SCENERY) || spec.equals(ANIME_PORTRAITS) || spec.equals(ARTWORK) || spec.equals(LOVED);
+        return spec.equals(NATURE) || spec.equals(LOVED);
     }
 
     List<String> bundledList(String spec) {
         List<String> out = new ArrayList<String>();
-        int res = spec.equals(ANIME_SCENERY) ? R.raw.animescenery
-                : spec.equals(ANIME_PORTRAITS) ? R.raw.animegirls : spec.equals(ARTWORK) ? R.raw.artwork : R.raw.blackwhite;
+        int res = R.raw.naturephone;
         try (BufferedReader in = new BufferedReader(new InputStreamReader(ctx.getResources().openRawResource(res), "UTF-8"))) {
             for (String line; (line = in.readLine()) != null; ) if (line.startsWith("https://")) out.add(line);
         } catch (IOException e) {
@@ -57,8 +46,6 @@ final class Walls {
         }
         return out;
     }
-
-    List<String> blackAndWhite() { return bundledList(BLACK_AND_WHITE); }
 
     static final class Source {
         final String group, spec, title, note;
@@ -69,56 +56,8 @@ final class Walls {
 
     /** By subject, then by name. Folders that were present and held pictures when this version was built. */
     static final Source[] SOURCES = {
-        new Source("Black and white", BLACK_AND_WHITE,
-                "Black and white mix", "Checked pixel by pixel \u00B7 128 \u00B7 several repos"),
-        new Source("Black and white", "dharmx/walls/monochrome",
-                "Misty hills and surf", "Moody black and white photos \u00B7 51 \u00B7 dharmx, no licence stated"),
-        new Source("Black and white", "FrenzyExists/wallpapers/Monochrome",
-                "Moons, cats and line art", "Dark drawings and photos \u00B7 44 \u00B7 FrenzyExists, MIT"),
-        new Source("Black and white", "qvuv/walls/monochrome",
-                "Mountains and lighthouses", "Black and white scenery \u00B7 34 \u00B7 qvuv, no licence stated"),
-        new Source("Black and white", "vyrx-dev/Wallpapers/monochrome",
-                "Quiet and dark", "Fog, piers, street lamps, some artwork \u00B7 30 \u00B7 vyrx-dev, no licence stated"),
-        new Source("Landscapes and nature", "l3ct3r/wallpapers/Nature",
-                "Big nature mix", "Waterfalls, forests, rivers \u00B7 272 \u00B7 l3ct3r, public domain"),
-        new Source("Landscapes and nature", "makccr/wallpapers/wallpapers/landscape",
-                "Bright landscapes", "Lakes, fjords, green valleys \u00B7 27 \u00B7 makccr, no licence stated"),
-        new Source("Landscapes and nature", "dharmx/walls/nature",
-                "Dark leaves and coasts", "Deep green, moody photos \u00B7 65 \u00B7 dharmx, no licence stated"),
-        new Source("Landscapes and nature", DEFAULT,
-                "elementary OS favourites", "Canyons, peaks, aurora, flowers \u00B7 16 \u00B7 each free to use"),
-        new Source("Landscapes and nature", "dharmx/walls/mountain",
-                "Mountain peaks", "Snow, dusk and misty summits \u00B7 47 \u00B7 dharmx, no licence stated"),
-        new Source("Landscapes and nature", "decaycs/wallpapers/landscapes",
-                "Poster-style landscapes", "Flat coral and teal skies \u00B7 118 \u00B7 decaycs, no licence stated"),
-        new Source("Landscapes and nature", "rose-pine/wallpapers/photography",
-                "Seashore and twilight", "Waves, meadows, evening skies \u00B7 18 \u00B7 Ros\u00E9 Pine, CC0"),
-        new Source("Landscapes and nature", "joelazar/wallpapers/unsplash",
-                "Winter roads and night skies", "Unsplash scenery \u00B7 35 \u00B7 joelazar"),
-        new Source("Flowers and animals", "makccr/wallpapers/wallpapers/animals",
-                "Wildlife photos", "Tigers, stags, turtles, dolphins \u00B7 62 \u00B7 makccr, no licence stated"),
-        new Source("Space", "pop-os/wallpapers/original",
-                "Pop!_OS space and canyons", "Star trails, Earth, cartoon spaceships \u00B7 38 \u00B7 no licence file"),
-        new Source("Space", "decaycs/wallpapers/space",
-                "Space drawings", "UFOs, black holes, planets \u00B7 18 \u00B7 decaycs, no licence stated"),
-        new Source("Space", "makccr/wallpapers/wallpapers/space",
-                "Space photos", "Eclipses, nebulae, rockets, the moon \u00B7 27 \u00B7 makccr, no licence stated"),
-        new Source("Buildings, cities and cars", "dharmx/walls/architecture",
-                "City architecture", "Castles, towers, skylines \u00B7 67 \u00B7 dharmx, no licence stated"),
-        new Source("Buildings, cities and cars", "makccr/wallpapers/wallpapers/architecture",
-                "Famous landmarks", "Stonehenge, Parthenon, cathedrals \u00B7 41 \u00B7 makccr, no licence stated"),
-        new Source("Buildings, cities and cars", "michaelScopic/Wallpapers/japanese",
-                "Japan themes", "Temples, great waves, blossom \u00B7 14 \u00B7 michaelScopic, no licence stated"),
-        new Source("Cartoons and illustration", ANIME_SCENERY,
-                "Anime scenery", "Hand-picked skies, streets and forests \u00B7 117 \u00B7 dharmx, no licence stated"),
-        new Source("Cartoons and illustration", "repparw/wallpapers/wallpapers/illustration",
-                "Cosy cartoons", "Calvin and Hobbes, cats, coffee cups \u00B7 19 \u00B7 no licence granted"),
-        new Source("Cartoons and illustration", "dharmx/walls/digital",
-                "Painted skies", "Vivid digital clouds and deserts \u00B7 53 \u00B7 dharmx, no licence stated"),
-        new Source("Cartoons and illustration", "AngelJumbo/gruvbox-wallpapers/wallpapers/pixelart",
-                "Pixel art", "Game-like towns and forests \u00B7 24 \u00B7 no licence stated"),
-        new Source("Cartoons and illustration", "lordofhunger/wallpapers/wallpapers/0-anime/08-studio-ghibli",
-                "Studio Ghibli stills", "Totoro, Kiki and more \u00B7 130 \u00B7 film stills, studio copyright"),
+        new Source("Landscapes and nature", NATURE,
+                "Portrait nature", "Skies, trees, lakes and coasts, drawn to fit a phone \u00B7 160 \u00B7 Noctiwall, MIT"),
         new Source("Web: Space", Nasa.SPEC, "NASA picture of the day", "Random space pictures from NASA's archive, only ones with no copyright notice"),
         new Source("Web: Museums", Museums.ARTIC + "impressionism",
                 "Impressionist paintings", "Monet, Seurat and company \u00B7 Art Institute of Chicago, public domain"),
@@ -128,23 +67,7 @@ final class Walls {
                 "Landscape paintings", "Skies, rivers and fields \u00B7 The Met, public domain"),
         new Source("Web: Museums", Museums.MET + "still life",
                 "Still life", "Flowers, fruit and glass \u00B7 The Met, public domain"),
-        new Source("Paintings", ARTWORK,
-                "Paintings and moody art", "Gardens, still life, striking figures \u00B7 15 \u00B7 dharmx, no licence stated"),
-        new Source("Paintings", "AngelJumbo/gruvbox-wallpapers/wallpapers/painting",
-                "Old countryside paintings", "Meadows, animals, still life \u00B7 22 \u00B7 no licence stated"),
         new Source("Mine", LOVED, "Favourites", "Pictures you saved from the Pictures menu"),
-        new Source("Minimal", "dharmx/walls/minimal",
-                "Calm gradients", "Soft horizons and tiny doodles \u00B7 49 \u00B7 dharmx, no licence stated"),
-        new Source("Minimal", "l3ct3r/wallpapers/Minimal",
-                "Flat colour scenes", "Simple hills, planets, animals \u00B7 54 \u00B7 l3ct3r, public domain"),
-        new Source("Minimal", "dharmx/walls/retro",
-                "Retro logo badges", "Atari, NASA, Tokyo \u00B7 27 \u00B7 dharmx, no licence stated"),
-        new Source("Minimal", "DenverCoder1/minimalistic-wallpaper-collection/images",
-                "Sunsets and synthwave", "Glowing illustrated horizons \u00B7 395 \u00B7 DenverCoder1, MIT"),
-        new Source("Mixed collections", "D3Ext/aesthetic-wallpapers/images",
-                "Aesthetic grab bag", "Art, code, anime, neon rooms \u00B7 378 \u00B7 D3Ext, MIT"),
-        new Source("Mixed collections", "AngelJumbo/gruvbox-wallpapers/wallpapers/photography",
-                "Warm-toned photos", "Objects, buildings, textures \u00B7 186 \u00B7 no licence stated"),
     };
 
     /** The user's own additions, one per line. */
@@ -167,7 +90,7 @@ final class Walls {
     }
 
     private boolean listed(String spec) {
-        if (mine().contains(spec)) return true;
+        if (mine().contains(spec) || spec.equals(PLAIN)) return true;
         for (Source s : SOURCES) if (s.spec.equals(spec)) return true;
         return false;
     }

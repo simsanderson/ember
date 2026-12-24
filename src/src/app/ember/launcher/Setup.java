@@ -116,8 +116,7 @@ final class Setup {
             act(col, "My phone wallpaper" + (bg.equals("wallpaper") ? " \u2713" : ""), new Runnable() {
                 public void run() { prefs.edit().putString("bg", "wallpaper").apply(); draw(); }
             });
-            collection(col, "Nature photos", Walls.DEFAULT);
-            collection(col, "Black and white", Walls.BLACK_AND_WHITE);
+            collection(col, "Portrait nature", Walls.DEFAULT);
             collection(col, "Paintings from a museum", Museums.ARTIC + "impressionism");
         } else if (step == 5) {
             head(col, "Folders and tags with AI", "Ember can sort your apps into folders and tag them so search finds them by what they do. "

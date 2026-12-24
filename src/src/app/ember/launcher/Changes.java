@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.11.1", "Home fills in sooner after Ember starts or an app is installed: the app list and icons are now prepared on several threads at once."},
         {"4.11.0", "Setup is longer and more useful: after the home app and access steps it offers recommended settings, a starting set of pictures, and AI sorting and tagging of your apps. Folders can have a colour and an emoji (hold a folder, Colour and emoji)."},
         {"4.10.0", "Add your own picture source: a web address (https) that is one picture, or a text, JSON or RSS page that lists picture addresses. Picture sources can be saved as presets and switched in one tap. Hold a folder in the drawer to pin it to the top. Typing while a folder is open searches only that folder (turn off in Settings, Folders). New gesture action Recent apps shows the last apps you opened from Ember."},
         {"4.9.0", "Picture sources has Select all and Select none. Settings, Folders has Folder order: A to Z (the default) or most used first."},

@@ -59,34 +59,62 @@ final class AppRepo {
         style.ember = prefs.getBoolean("emberIcons", false);
         style.tile = prefs.getBoolean("packTile", true);
         style.clip = prefs.getBoolean("packClip", false);
+        // Each app's icon is built on its own, so a few threads share the work and home fills in sooner.
+        final List<LauncherActivityInfo> infos = new ArrayList<LauncherActivityInfo>();
         for (UserHandle u : users.getUserProfiles()) {
             for (LauncherActivityInfo i : launcher.getActivityList(null, u)) {
-                if (i.getComponentName().getPackageName().equals(ctx.getPackageName())) continue;
-                AppInfo a = new AppInfo();
-                a.component = i.getComponentName();
-                a.user = u;
-                a.label = String.valueOf(i.getLabel());
-                a.key = a.component.flattenToShortString() + "#" + users.getSerialNumberForUser(u);
-                android.graphics.drawable.Drawable own = i.getIcon(0), picked = style.pick(i.getComponentName(), own);
-                a.icon = picked != own ? style.shape(picked, size, true) : style.mimic(own, size);
-                if (!u.equals(Process.myUserHandle())) a.label = a.label + " (work)";
-                android.graphics.Bitmap mine = Custom.icon(prefs, a.key);
-                if (mine != null) a.icon = mine;
-                String renamed = Custom.label(prefs, a.key);
-                if (renamed != null) a.label = renamed;
-                a.color = Icons.glow(a.icon);
-                android.content.pm.ApplicationInfo ai = i.getApplicationInfo();
-                a.category = ai.category;
-                a.installed = (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 ? 0 : i.getFirstInstallTime();
-                list.add(a);
-                map.put(a.key, a);
+                if (!i.getComponentName().getPackageName().equals(ctx.getPackageName())) infos.add(i);
             }
+        }
+        final AppInfo[] built = new AppInfo[infos.size()];
+        final IconStyle look = style;
+        final int px = size;
+        final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
+        Thread[] crew = new Thread[Math.min(4, Math.max(1, infos.size()))];
+        for (int t = 0; t < crew.length; t++) {
+            crew[t] = new Thread() {
+                @Override public void run() {
+                    for (int n; (n = next.getAndIncrement()) < built.length; ) {
+                        try { built[n] = make(infos.get(n), look, px); } catch (RuntimeException skipped) { /* one odd app shouldn't empty home */ }
+                    }
+                }
+            };
+            crew[t].start();
+        }
+        for (Thread t : crew) {
+            try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        for (AppInfo a : built) {
+            if (a == null) continue;
+            list.add(a);
+            map.put(a.key, a);
         }
         final Collator col = Collator.getInstance();
         Collections.sort(list, new Comparator<AppInfo>() {
             public int compare(AppInfo a, AppInfo b) { return col.compare(a.label, b.label); }
         });
         synchronized (this) { apps = list; byKey = map; }
+    }
+
+    private AppInfo make(LauncherActivityInfo i, IconStyle style, int size) {
+        UserHandle u = i.getUser();
+        AppInfo a = new AppInfo();
+        a.component = i.getComponentName();
+        a.user = u;
+        a.label = String.valueOf(i.getLabel());
+        a.key = a.component.flattenToShortString() + "#" + users.getSerialNumberForUser(u);
+        android.graphics.drawable.Drawable own = i.getIcon(0), picked = style.pick(i.getComponentName(), own);
+        a.icon = picked != own ? style.shape(picked, size, true) : style.mimic(own, size);
+        if (!u.equals(Process.myUserHandle())) a.label = a.label + " (work)";
+        android.graphics.Bitmap mine = Custom.icon(prefs, a.key);
+        if (mine != null) a.icon = mine;
+        String renamed = Custom.label(prefs, a.key);
+        if (renamed != null) a.label = renamed;
+        a.color = Icons.glow(a.icon);
+        android.content.pm.ApplicationInfo ai = i.getApplicationInfo();
+        a.category = ai.category;
+        a.installed = (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 ? 0 : i.getFirstInstallTime();
+        return a;
     }
 
     AppInfo get(String key) {

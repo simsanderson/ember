@@ -223,6 +223,17 @@ public class CoreTest {
         String exported = Tags.export(tagRows);
         check(exported.equals("Bank One | banking, money\nMaps | travel, maps\n") && Tags.importText(exported).toString().equals("{bank one=banking, money, maps=travel, maps}")
                 && Tags.importText("no bar here\n| x\nA |  \nB | ok").toString().equals("{b=ok}") && Tags.importText(null).isEmpty(), "tags export and import");
+        check("feed:https://example.com/a.jpg".equals(Feeds.clean(" https://example.com/a.jpg ")) && Feeds.clean("http://example.com/a.jpg") == null
+                && Feeds.clean("https://localhost/a.jpg") == null && Feeds.clean("https://192.168.1.5/a.jpg") == null && Feeds.clean("https://u@example.com/a") == null
+                && Feeds.clean("example.com/a") == null, "own picture address rules");
+        check(Feeds.image("https://x.org/p.JPG?size=big") && !Feeds.image("https://x.org/feed.xml"), "picture address by extension");
+        {
+            java.util.List<String> got = Feeds.pictures("<rss><item><enclosure url=\"https://a.org/1?id=2&amp;x=1\" type=\"image/jpeg\"/></item>"
+                    + "<media:content url=\"https://a.org/2.png\" medium=\"image\"/><enclosure url=\"https://a.org/clip.mp3\" type=\"audio/mpeg\"/></rss>"
+                    + " {\"u\":\"https:\\/\\/b.org\\/3.webp\"} https://a.org/2.png see http://insecure.org/4.jpg");
+            check(got.size() == 3 && got.get(0).equals("https://a.org/1?id=2&x=1") && got.get(1).equals("https://a.org/2.png") && got.get(2).equals("https://b.org/3.webp"), "pictures found in a feed");
+        }
+        check(Feeds.is("feed:https://a.org/x") && "a.org/x".equals(Feeds.label("feed:https://www.a.org/x")), "feed label");
         check(Hands.kind("com.google.android.calendar") == Hands.CALENDAR && Hands.kind("com.sec.android.app.clockpackage") == Hands.CLOCK && Hands.kind("com.example.notes") == Hands.NONE
                 && Hands.kind(null) == Hands.NONE && Hands.hour(3, 0) == 90f && Hands.hour(12, 30) == 15f && Hands.minute(15, 0) == 90f && Hands.minute(0, 30) == 3f, "live icons");
         check(Goal.nextStreak("", "2026-12-23", 0) == 1 && Goal.nextStreak("2026-12-22", "2026-12-23", 4) == 5 && Goal.nextStreak("2026-12-23", "2026-12-23", 4) == 4

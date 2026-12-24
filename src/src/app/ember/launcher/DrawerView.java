@@ -518,6 +518,10 @@ final class DrawerView extends LinearLayout {
                 });
             }
         });
+        final boolean pinnedNow = repo.pinnedFolders().contains(id);
+        s.item(null, pinnedNow ? "Unpin from the top" : "Pin to the top", "Pinned folders stay first, under New", new Runnable() {
+            public void run() { repo.pinFolder(id, !pinnedNow); filter(); }
+        });
         s.item("Put on home or dock", new Runnable() {
             public void run() {
                 repo.prefs.edit().putBoolean("kept:" + id, true).apply(); // pinned folders keep their tile
@@ -1071,13 +1075,22 @@ final class DrawerView extends LinearLayout {
         sectionsTab.setAlpha(mode() == SECTIONS ? 1 : 0.5f);
         allTab.setAlpha(mode() == ALL ? 1 : 0.5f);
         foldersTab.setText(openFolder == null ? "Folders" : "\u2039  " + repo.folderName(openFolder));
+        if (q.isEmpty() && !searchOnly) {
+            search.setHint(foldersMode() && openFolder != null && repo.prefs.getBoolean("searchInFolder", true) ? "Search in " + repo.folderName(openFolder)
+                    : on("searchWeb") ? "Search phone and web" : "Search phone");
+        }
         boolean inFolder = q.isEmpty() && foldersMode() && openFolder != null;
         shown.clear();
         if (q.isEmpty()) {
             shown.addAll(inFolder ? folders.get(openFolder) : repo.visible()); // A to Z, for the letter strip
         } else {
             final Map<AppInfo, Integer> rank = new HashMap<AppInfo, Integer>();
-            final List<AppInfo> pool = repo.searchable(q.length() >= 3);
+            List<AppInfo> wide = repo.searchable(q.length() >= 3);
+            if (foldersMode() && openFolder != null && repo.prefs.getBoolean("searchInFolder", true)) {
+                wide = new ArrayList<AppInfo>(wide);
+                wide.retainAll(folders.get(openFolder));
+            }
+            final List<AppInfo> pool = wide;
             for (AppInfo a : pool) {
                 int r = Match.rank(a.label, q);
                 for (String nick : repo.prefs.getString("nick:" + a.key, "").split(",")) {

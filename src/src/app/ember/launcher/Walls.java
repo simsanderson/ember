@@ -211,6 +211,47 @@ final class Walls {
         use(now);
     }
 
+    /** Saved sets of sources: one per line, the name, then each source, all separated by tabs. */
+    List<String> presetNames() {
+        List<String> out = new ArrayList<String>();
+        for (String l : prefs.getString("srcPresets", "").split("\n")) if (l.contains("\t")) out.add(l.substring(0, l.indexOf('\t')));
+        return out;
+    }
+
+    /** Remembers what is ticked now under a name, replacing a set with that name. */
+    void savePreset(String name) {
+        name = name.replace('\t', ' ').replace('\n', ' ').trim();
+        if (name.isEmpty()) return;
+        StringBuilder line = new StringBuilder(name);
+        for (String s : chosen()) line.append('\t').append(s);
+        StringBuilder all = new StringBuilder();
+        for (String l : prefs.getString("srcPresets", "").split("\n")) {
+            if (l.contains("\t") && !l.substring(0, l.indexOf('\t')).equals(name)) all.append(l).append('\n');
+        }
+        prefs.edit().putString("srcPresets", all.append(line).append('\n').toString()).apply();
+    }
+
+    boolean usePreset(String name) {
+        for (String l : prefs.getString("srcPresets", "").split("\n")) {
+            String[] p = l.split("\t");
+            if (p.length < 2 || !p[0].equals(name)) continue;
+            List<String> now = new ArrayList<String>();
+            for (int i = 1; i < p.length; i++) if (listed(p[i]) && !now.contains(p[i])) now.add(p[i]);
+            if (now.isEmpty()) return false;
+            use(now);
+            return true;
+        }
+        return false;
+    }
+
+    void deletePreset(String name) {
+        StringBuilder all = new StringBuilder();
+        for (String l : prefs.getString("srcPresets", "").split("\n")) {
+            if (l.contains("\t") && !l.substring(0, l.indexOf('\t')).equals(name)) all.append(l).append('\n');
+        }
+        prefs.edit().putString("srcPresets", all.toString()).apply();
+    }
+
     /** Ordinary space photos, for the one-tap plain backdrop. */
     static final String PLAIN = "makccr/wallpapers/wallpapers/space";
 
@@ -557,6 +598,17 @@ final class Walls {
             save(read(all.get(n), 25 << 20, null), spec, n, all.get(n), w);
             return;
         }
+        if (Feeds.is(spec)) {
+            String address = Feeds.url(spec);
+            List<String> found = new ArrayList<String>();
+            if (Feeds.image(address)) found.add(address);
+            else found = Feeds.pictures(new String(read(address, 4 << 20, null), "UTF-8"));
+            if (found.isEmpty()) throw new IOException("No pictures found at that address");
+            int n = unblocked(found, last + 1, blocked);
+            if (n < 0) throw new IOException("Every picture here has been hidden");
+            save(read(found.get(n), 25 << 20, null), spec, n, found.get(n), w);
+            return;
+        }
         if (Museums.is(spec)) {
             museum(spec, last, blocked, w);
             return;
@@ -668,6 +720,7 @@ final class Walls {
     /** What to call a source in a list. */
     static String label(String spec) {
         String w = Museums.label(spec);
+        if (w == null) w = Feeds.label(spec);
         return w != null ? w : spec;
     }
 
@@ -695,7 +748,7 @@ final class Walls {
         try {
             if (c.getResponseCode() != 200) {
                 int code = c.getResponseCode();
-                String who = url.contains("artic.edu") ? "The Art Institute" : url.contains("metmuseum.org") ? "The Met" : url.contains("nasa.gov") ? "NASA" : "GitHub";
+                String who = url.contains("artic.edu") ? "The Art Institute" : url.contains("metmuseum.org") ? "The Met" : url.contains("nasa.gov") ? "NASA" : url.contains("github") ? "GitHub" : "That site";
                 throw new IOException(code == 404 ? (who.equals("GitHub") ? "Repository not found" : "Picture not found")
                         : code == 429 ? who + " asked us to slow down; try again in a minute" : who + " said " + code);
             }

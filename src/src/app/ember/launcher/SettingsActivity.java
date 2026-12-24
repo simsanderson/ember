@@ -783,6 +783,7 @@ public final class SettingsActivity extends Activity {
         });
 
         section(Glyph.FOLDER, "Folders", "AI sorting and your app list");
+        toggle("Search inside an open folder", "Typing while a folder is open looks only in that folder", "searchInFolder", true);
         cycle("Folder order", "folderOrder", 0, new String[] {"A to Z", "Most used first"}, new int[] {0, 1});
         row("Edit several apps", "Hide, make private, pause or add to focus in one go", null, new Runnable() {
             public void run() { bulkEdit(); }
@@ -1132,9 +1133,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private static final String[] ACTIONS = {"shade", "quick", "search", "drawer", "alarms", "calendar", "settings", "digest", "goal", "week",
-        "flashlight", "lock", "panel", "profile", "edit", "none"};
+        "flashlight", "lock", "panel", "profile", "edit", "recent", "none"};
     private static final String[] ACTION_NAMES = {"Notifications", "Quick settings", "Search", "All apps", "Alarms", "Calendar", "Ember settings",
-        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Nothing"};
+        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Recent apps", "Nothing"};
 
     /** Which screens are on show: tick the ones to keep. Home always stays. */
     private void screensShown() {
@@ -1788,18 +1789,22 @@ public final class SettingsActivity extends Activity {
         s.item(null, "Done", "Tick as many as you like. Pictures take turns between them", new Runnable() {
             public void run() { }
         });
-        s.item(null, "+ Add a repository or a search", "owner/repo/folder, \u201Cmet: words\u201D or \u201Cartic: words\u201D", new Runnable() {
+        s.item(null, "+ Add your own source", "A web address (https://\u2026), owner/repo/folder, \u201Cmet: words\u201D or \u201Cartic: words\u201D", new Runnable() {
             public void run() {
-                Picker.ask(SettingsActivity.this, "Repository or search", "", new Picker.Text() {
+                Picker.ask(SettingsActivity.this, "Web address, repository or search", "", new Picker.Text() {
                     public void entered(String text) {
                         String spec = Museums.clean(text);
                         if (spec == null) spec = Walls.clean(text);
-                        if (spec == null) Toast.makeText(SettingsActivity.this, "That isn't a repository or a known search", Toast.LENGTH_SHORT).show();
+                        if (spec == null) spec = Feeds.clean(text);
+                        if (spec == null) Toast.makeText(SettingsActivity.this, "That isn't a web address, repository or known search", Toast.LENGTH_LONG).show();
                         else if (!prefs.getString("bg", "").equals("repo") || !walls.chosen().contains(spec)) walls.toggle(spec);
                         sources();
                     }
                 });
             }
+        });
+        s.item(null, "Presets", "Save what is ticked, or switch to a set you saved", new Runnable() {
+            public void run() { presets(); }
         });
         s.item(null, "Select all", "Use every picture source below", new Runnable() {
             public void run() { walls.all(true); sources(); }
@@ -1822,6 +1827,41 @@ public final class SettingsActivity extends Activity {
             }
         });
         s.show();
+    }
+
+    private void presets() {
+        final Sheet p = new Sheet(this, "Picture presets");
+        p.item(null, "Save what is ticked now\u2026", "Give this set of sources a name", new Runnable() {
+            public void run() {
+                Picker.ask(SettingsActivity.this, "Name this set", "", new Picker.Text() {
+                    public void entered(String name) {
+                        walls.savePreset(name);
+                        Toast.makeText(SettingsActivity.this, "Saved", Toast.LENGTH_SHORT).show();
+                        sources();
+                    }
+                });
+            }
+        });
+        final java.util.List<String> names = walls.presetNames();
+        if (!names.isEmpty()) p.header("Tap one to use it");
+        for (final String n : names) {
+            p.item(null, n, null, new Runnable() {
+                public void run() {
+                    if (!walls.usePreset(n)) Toast.makeText(SettingsActivity.this, "Those sources are gone", Toast.LENGTH_SHORT).show();
+                    else prefs.edit().putBoolean("wallAsk", true).apply();
+                    sources();
+                }
+            });
+        }
+        if (!names.isEmpty()) {
+            p.header("Delete");
+            for (final String n : names) {
+                p.item(null, "Delete \u201C" + n + "\u201D", null, new Runnable() {
+                    public void run() { walls.deletePreset(n); presets(); }
+                });
+            }
+        }
+        p.show();
     }
 
     private void source(Sheet s, final String spec, String title, String note) {

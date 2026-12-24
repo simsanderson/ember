@@ -35,7 +35,7 @@ final class Guide {
                 + "Email, websites and maps: type an email address to write to it, a site such as example.com to open it, or \u201Cmap coffee\u201D to search maps.\n"
                 + "App shortcuts: things apps offer, such as Compose or New event, appear as results. Tags: hold an app, Edit, Tags, and search finds it by what it is for. Settings, Folders can tag every app with AI.\n"
                 + "Quick add saves what you typed as a note on your first screen or sends it to a to-do app."},
-        {"Pictures", "Settings, Background chooses a living sky, your phone wallpaper, a photo of yours, or picture collections. Tick as many collections as you like and they take turns.\n"
+        {"Pictures", "Settings, Background chooses a living sky, your phone wallpaper, a photo of yours, or picture collections. Tick as many collections as you like and they take turns. Add your own with a web address that is one picture, or a page, JSON or RSS feed holding picture addresses, and save sets of collections as presets.\n"
                 + "Change picture sets how often: on each unlock, hourly, every 6 hours, daily, weekly, or only when you ask. Tone keeps to dark or light pictures, or dark at night. Dim and Blur help text stand out. The next picture is fetched ahead so changes are instant; Only on Wi-Fi holds downloads for Wi-Fi.\n"
                 + "On a folding phone each screen has its own picture."},
         {"Folding phone", "Two pages side by side, and separate layouts for folded and open, are in Settings, Home screen. With separate layouts each screen keeps its own home, dock, pages and widgets."},

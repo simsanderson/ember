@@ -427,6 +427,7 @@ final class AppRepo {
     // History: "time,hour,key" lines, newest last, capped.
     private void record(String key) {
         recentAt = 0; // what was opened last has changed
+        prefs.edit().putString("recentApps", Recent.add(prefs.getString("recentApps", ""), key, 8)).apply();
         long now = System.currentTimeMillis();
         List<String> lines = new ArrayList<String>(Arrays.asList(prefs.getString("history", "").split("\n")));
         lines.remove("");
@@ -740,9 +741,11 @@ final class AppRepo {
         Map<String, List<AppInfo>> out = new java.util.LinkedHashMap<String, List<AppInfo>>();
         if (!fresh.isEmpty()) out.put("New", fresh);
         final boolean byUse = prefs.getInt("folderOrder", 0) == 1;
+        final Set<String> pinned = pinnedFolders();
         List<String> names = new ArrayList<String>(by.keySet());
         Collections.sort(names, new Comparator<String>() {
             public int compare(String a, String b) {
+                if (pinned.contains(a) != pinned.contains(b)) return pinned.contains(a) ? -1 : 1; // pinned folders lead
                 if (a.equals("Other") != b.equals("Other")) return a.equals("Other") ? 1 : -1; // Other goes last
                 if (byUse) {
                     boolean ma = mine.contains(a), mb = mine.contains(b);
@@ -755,6 +758,30 @@ final class AppRepo {
         });
         for (String f : names) out.put(f, by.get(f));
         return out;
+    }
+
+    /** The apps opened from Ember most recently, newest first. */
+    List<AppInfo> recentApps() {
+        List<AppInfo> out = new ArrayList<AppInfo>();
+        for (String k : Recent.list(prefs.getString("recentApps", ""))) {
+            AppInfo a = get(k);
+            if (a != null && !hidden().contains(k)) out.add(a);
+        }
+        return out;
+    }
+
+    Set<String> pinnedFolders() {
+        Set<String> out = new HashSet<String>();
+        for (String l : prefs.getString("pinnedFolders", "").split("\n")) if (!l.isEmpty()) out.add(l);
+        return out;
+    }
+
+    void pinFolder(String id, boolean on) {
+        Set<String> now = pinnedFolders();
+        if (on) now.add(id); else now.remove(id);
+        StringBuilder sb = new StringBuilder();
+        for (String s : now) sb.append(s).append('\n');
+        prefs.edit().putString("pinnedFolders", sb.toString()).apply();
     }
 
     private static double of(Map<String, Double> scores, AppInfo a) {

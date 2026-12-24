@@ -1770,6 +1770,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         else if (action.equals("search")) openSearch();
         else if (action.equals("flashlight")) Torch.toggle(this);
         else if (action.equals("panel")) quickPanel();
+        else if (action.equals("recent")) recentPanel();
         else if (action.equals("profile")) switchProfile();
         else if (action.equals("drawer")) openDrawer(true);
         else if (action.equals("settings")) settings();
@@ -1813,6 +1814,20 @@ public final class MainActivity extends Activity implements ClusterView.Listener
     }
 
     /** A small sheet of the apps you chose, one gesture away from anywhere. */
+    private void recentPanel() {
+        java.util.List<AppInfo> list = repo.recentApps();
+        if (list.isEmpty()) {
+            Toast.makeText(this, "Nothing opened from Ember yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Sheet s = new Sheet(this, "Recent apps");
+        s.apps(list, new Sheet.Apps() {
+            public void open(AppInfo app, View v) { repo.launch(app, v); }
+            public void hold(AppInfo app, View v) { repo.launch(app, v); }
+        });
+        s.show();
+    }
+
     private void quickPanel() {
         java.util.List<AppInfo> list = new java.util.ArrayList<AppInfo>();
         for (String k : repo.set("panelApps")) {

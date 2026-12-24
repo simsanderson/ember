@@ -19,6 +19,32 @@ final class GitUpdate {
 
     static String latestUrl(String repo) { return "https://api.github.com/repos/" + repo + "/releases/latest"; }
 
+    /** GitHub's ordinary web address for the newest release; it answers with a redirect to the tagged page and isn't rate-limited like the API. */
+    static String webLatest(String repo) { return "https://github.com/" + repo + "/releases/latest"; }
+
+    /** The version in a redirect to "/releases/tag/v1.2.3", or "" if it isn't one for this repository. */
+    static String versionFromRedirect(String location, String repo) {
+        String start = "https://github.com/" + repo + "/releases/tag/";
+        if (location == null || !location.startsWith(start)) return "";
+        String tag = location.substring(start.length());
+        String v = tag.startsWith("v") ? tag.substring(1) : tag;
+        return v.matches("[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}") && Update.code(v) >= 0 ? v : "";
+    }
+
+    static String assetUrl(String repo, String version, String name) {
+        return "https://github.com/" + repo + "/releases/download/v" + version + "/" + name;
+    }
+
+    /** The release found through the web address instead of the API. The notes file is optional. */
+    static Found fromWeb(String repo, String version) {
+        Found f = new Found();
+        f.version = version;
+        f.apkUrl = assetUrl(repo, version, "ember-" + version + ".apk");
+        f.shaUrl = assetUrl(repo, version, "ember-" + version + ".apk.sha256");
+        f.size = 1; // not known until it downloads
+        return f;
+    }
+
     /** Only download links of this repository's own releases are ever followed. */
     static boolean trusted(String url, String repo) {
         return url != null && url.startsWith("https://api.github.com/repos/" + repo + "/releases/assets/")

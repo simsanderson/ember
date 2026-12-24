@@ -87,11 +87,22 @@ final class Updater {
                 GitUpdate.Found found = null;
                 String problem = null;
                 try {
+                    // The web address first: GitHub's API only allows about 60 questions an hour from one network.
+                    String web = latestFromWeb(repo);
+                    if (!web.isEmpty()) {
+                        if (Update.newer(have, web)) {
+                            found = GitUpdate.fromWeb(repo, web);
+                            found.notes = notesFromWeb(repo, web);
+                        }
+                        final GitUpdate.Found easy = found;
+                        main.post(new Runnable() { public void run() { cb.got(easy, null); } });
+                        return;
+                    }
                     HttpURLConnection h = open(GitUpdate.latestUrl(repo), token, "application/vnd.github+json");
                     try {
                         int code = h.getResponseCode();
                         if (code == 401) problem = "GitHub didn't accept the request";
-                        else if (code == 403 || code == 429) problem = "GitHub is limiting requests. Try again later";
+                        else if (code == 403 || code == 429) problem = "GitHub is limiting requests from your network. Try again in an hour";
                         else if (code == 404) problem = "No release found";
                         else if (code != 200) problem = "GitHub error " + code;
                         else {
@@ -112,6 +123,32 @@ final class Updater {
                 main.post(new Runnable() { public void run() { cb.got(f, bad); } });
             }
         }.start();
+    }
+
+    /** The newest version, from where github.com sends "latest", or "" if that didn't work. */
+    private static String latestFromWeb(String repo) {
+        try {
+            HttpURLConnection h = open(GitUpdate.webLatest(repo), null, null);
+            try {
+                int code = h.getResponseCode();
+                return code >= 300 && code < 400 ? GitUpdate.versionFromRedirect(h.getHeaderField("Location"), repo) : "";
+            } finally {
+                h.disconnect();
+            }
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private static String notesFromWeb(String repo, String version) {
+        try {
+            byte[][] into = new byte[1][];
+            fetch(GitUpdate.assetUrl(repo, version, "notes.txt"), null, null, into);
+            String t = new String(into[0], "UTF-8");
+            return t.length() > 800 ? t.substring(0, 800) : t;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Streams an asset to a file (or memory when file is null) and returns its SHA-256. */

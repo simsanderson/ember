@@ -22,7 +22,9 @@ try {
     $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()
     $shaFile = Join-Path ([System.IO.Path]::GetTempPath()) "ember-$ver.apk.sha256"
     [System.IO.File]::WriteAllText($shaFile, "$hash  ember-$ver.apk`n")
-    gh release create "v$ver" $apk $shaFile --repo $Repo --title "Ember $ver" --notes $notes --target (git rev-parse HEAD)
+    $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "notes.txt"
+    [System.IO.File]::WriteAllText($notesFile, $notes)
+    gh release create "v$ver" $apk $shaFile $notesFile --repo $Repo --title "Ember $ver" --notes $notes --target (git rev-parse HEAD)
     if ($LASTEXITCODE -ne 0) { throw "gh release failed" }
 } finally { Pop-Location }
 Write-Host "Published Ember $ver to $Repo"

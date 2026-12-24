@@ -639,8 +639,7 @@ final class Walls {
         String[] p = spec.split("/", 3);
         String base = p[0] + "/" + p[1];
         String folder = p.length > 2 ? p[2] + "/" : "";
-        List<String> images = images(new String(read("https://api.github.com/repos/" + base
-                + "/git/trees/HEAD?recursive=1", 24 << 20, null), "UTF-8"), folder);
+        List<String> images = tree(base, folder);
         if (images.isEmpty()) throw new IOException("No pictures found there");
         List<String> ids = new ArrayList<String>();
         for (String i : images) ids.add(base + "/" + i);
@@ -747,6 +746,39 @@ final class Walls {
         return images;
     }
 
+    /**
+     * A repository folder's pictures. The list is kept for a week, because asking GitHub's API each time runs into its
+     * hourly limit; an old list is used rather than none when GitHub says no.
+     */
+    private List<String> tree(String base, String folder) throws Exception {
+        File saved = new File(ctx.getFilesDir(), "tree-" + Integer.toHexString((base + "|" + folder).hashCode()));
+        List<String> old = null;
+        long when = 0;
+        if (saved.exists()) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(saved), "UTF-8"))) {
+                when = Long.parseLong(r.readLine().trim());
+                old = new ArrayList<String>();
+                for (String l; (l = r.readLine()) != null; ) if (!l.isEmpty()) old.add(l);
+            } catch (Exception unreadable) {
+                old = null;
+            }
+        }
+        if (old != null && !old.isEmpty() && System.currentTimeMillis() - when < 7 * 86400000L) return old;
+        try {
+            List<String> fresh = images(new String(read("https://api.github.com/repos/" + base
+                    + "/git/trees/HEAD?recursive=1", 24 << 20, null), "UTF-8"), folder);
+            if (!fresh.isEmpty()) {
+                StringBuilder sb = new StringBuilder().append(System.currentTimeMillis()).append('\n');
+                for (String s : fresh) sb.append(s).append('\n');
+                try (OutputStream out = new FileOutputStream(saved)) { out.write(sb.toString().getBytes("UTF-8")); } catch (IOException ignored) { }
+            }
+            return fresh;
+        } catch (IOException e) {
+            if (old != null && !old.isEmpty()) return old;
+            throw e;
+        }
+    }
+
     private static byte[] read(String url, int limit, String key) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
@@ -758,7 +790,8 @@ final class Walls {
                 int code = c.getResponseCode();
                 String who = url.contains("artic.edu") ? "The Art Institute" : url.contains("metmuseum.org") ? "The Met" : url.contains("nasa.gov") ? "NASA" : url.contains("github") ? "GitHub" : "That site";
                 throw new IOException(code == 404 ? (who.equals("GitHub") ? "Repository not found" : "Picture not found")
-                        : code == 429 ? who + " asked us to slow down; try again in a minute" : who + " said " + code);
+                        : code == 429 || (code == 403 && who.equals("GitHub")) ? who + " is limiting requests from your network; try again in an hour"
+                        : who + " said " + code);
             }
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();

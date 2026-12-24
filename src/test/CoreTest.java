@@ -234,6 +234,11 @@ public class CoreTest {
             check(got.size() == 3 && got.get(0).equals("https://a.org/1?id=2&x=1") && got.get(1).equals("https://a.org/2.png") && got.get(2).equals("https://b.org/3.webp"), "pictures found in a feed");
         }
         check(Feeds.is("feed:https://a.org/x") && "a.org/x".equals(Feeds.label("feed:https://www.a.org/x")), "feed label");
+        check("4.11.3".equals(GitUpdate.versionFromRedirect("https://github.com/simsanderson/ember/releases/tag/v4.11.3", "simsanderson/ember"))
+                && GitUpdate.versionFromRedirect("https://github.com/other/ember/releases/tag/v4.11.3", "simsanderson/ember").isEmpty()
+                && GitUpdate.versionFromRedirect("https://evil.com/simsanderson/ember/releases/tag/v1.0.0", "simsanderson/ember").isEmpty()
+                && GitUpdate.versionFromRedirect("https://github.com/simsanderson/ember/releases/tag/nightly", "simsanderson/ember").isEmpty(), "update version from the web redirect");
+        check("https://github.com/simsanderson/ember/releases/download/v4.11.3/ember-4.11.3.apk".equals(GitUpdate.fromWeb("simsanderson/ember", "4.11.3").apkUrl), "web update address");
         check(Hands.kind("com.google.android.calendar") == Hands.CALENDAR && Hands.kind("com.sec.android.app.clockpackage") == Hands.CLOCK && Hands.kind("com.example.notes") == Hands.NONE
                 && Hands.kind(null) == Hands.NONE && Hands.hour(3, 0) == 90f && Hands.hour(12, 30) == 15f && Hands.minute(15, 0) == 90f && Hands.minute(0, 30) == 3f, "live icons");
         check(Goal.nextStreak("", "2026-12-23", 0) == 1 && Goal.nextStreak("2026-12-22", "2026-12-23", 4) == 5 && Goal.nextStreak("2026-12-23", "2026-12-23", 4) == 4

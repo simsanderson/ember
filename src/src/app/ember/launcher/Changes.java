@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.5.4", "Updates need no setup at all: the GitHub address and access token options are gone, and Ember just checks for new versions itself."},
         {"4.5.3", "Removed the old Update address option. Updates come from GitHub only."},
         {"4.5.2", "Help and privacy is tidier: What's new, Check for updates, How to use Ember, Privacy and crash reports stay on top. The update source, GitHub token, Restart home, Run setup again and Send a test report moved under More options."},
         {"4.5.1", "The latest message line under app names now shows on the home screen too, not only in the app drawer."},

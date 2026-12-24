@@ -40,32 +40,14 @@ final class Updater {
     /** Kept where Android never backs it up, and Ember's own backup never reads. */
     private static File tokenFile(Context c) { return new File(c.getNoBackupFilesDir(), "github-token"); }
 
+    /** Ember's releases are public, so no key is used. An old saved one from an earlier version is wiped. */
     static String token(Context c) {
-        try {
-            FileInputStream in = new FileInputStream(tokenFile(c));
-            return new String(read(in, 4096), "UTF-8").trim();
-        } catch (IOException e) {
-            return "";
-        }
-    }
-
-    static void setToken(Context c, String t) {
-        if (t.trim().isEmpty()) {
-            tokenFile(c).delete();
-            return;
-        }
-        try {
-            FileOutputStream out = new FileOutputStream(tokenFile(c));
-            out.write(t.trim().getBytes("UTF-8"));
-            out.close();
-        } catch (IOException e) {
-            android.widget.Toast.makeText(c, "The token couldn't be saved", android.widget.Toast.LENGTH_LONG).show();
-        }
+        tokenFile(c).delete();
+        return "";
     }
 
     static String repo(SharedPreferences p) {
-        String r = p.getString("ghRepo", GitUpdate.DEFAULT_REPO);
-        return GitUpdate.validRepo(r) ? r : GitUpdate.DEFAULT_REPO;
+        return GitUpdate.DEFAULT_REPO;
     }
 
     static String versionName(Context c) {
@@ -108,9 +90,9 @@ final class Updater {
                     HttpURLConnection h = open(GitUpdate.latestUrl(repo), token, "application/vnd.github+json");
                     try {
                         int code = h.getResponseCode();
-                        if (code == 401) problem = "GitHub didn't accept the token";
+                        if (code == 401) problem = "GitHub didn't accept the request";
                         else if (code == 403 || code == 429) problem = "GitHub is limiting requests. Try again later";
-                        else if (code == 404) problem = "No release found. Check the repository name. A private repository also needs a token that can read it";
+                        else if (code == 404) problem = "No release found";
                         else if (code != 200) problem = "GitHub error " + code;
                         else {
                             GitUpdate.Found f = GitUpdate.parse(new String(read(h.getInputStream(), 400000), "UTF-8"), repo);

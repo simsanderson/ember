@@ -982,31 +982,11 @@ public final class SettingsActivity extends Activity {
                 public void run() { CrashLog.copy(SettingsActivity.this); }
             });
         }
-        row("More options", helpMore ? "Hide the rarely needed ones" : "GitHub address, restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
+        row("More options", helpMore ? "Hide the rarely needed ones" : "Restart home, setup again, test report", helpMore ? "Hide" : "Show", new Runnable() {
             public void run() { helpMore = !helpMore; draw(); }
         });
         if (helpMore) {
             heading("RARELY NEEDED");
-        row("GitHub repository", "Whose releases hold new versions", Updater.repo(prefs), new Runnable() {
-            public void run() {
-                Picker.ask(SettingsActivity.this, "owner/name", Updater.repo(prefs), new Picker.Text() {
-                    public void entered(String text) {
-                        String t = text.trim();
-                        if (!GitUpdate.validRepo(t)) {
-                            Toast.makeText(SettingsActivity.this, "It should look like owner/name", Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        prefs.edit().putString("ghRepo", t).remove("ghSeen").remove("ghAt").apply();
-                        draw();
-                    }
-                });
-            }
-        });
-        final String ghToken = Updater.token(this);
-        row("GitHub access token", ghToken.isEmpty() ? "Only needed if the repository is private. Read-only, for just that repository. Kept on this phone, left out of backups"
-                : "Kept on this phone, left out of backups", ghToken.isEmpty() ? "None" : "\u2026" + ghToken.substring(Math.max(0, ghToken.length() - 4)), new Runnable() {
-            public void run() { askToken(); }
-        });
         row("Restart home", "Rebuilds home from scratch if a change didn't show", null, new Runnable() {
             public void run() {
                 restored = true;
@@ -1288,28 +1268,6 @@ public final class SettingsActivity extends Activity {
                 done("Layout changed");
             }
         };
-    }
-
-    private void askToken() {
-        final android.widget.EditText in = new android.widget.EditText(this);
-        in.setSingleLine(true);
-        in.setHint("github_pat_\u2026");
-        in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new android.app.AlertDialog.Builder(this, Ui.alertTheme())
-                .setTitle("GitHub access token").setView(in).setNegativeButton("Cancel", null)
-                .setNeutralButton("Remove", new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        Updater.setToken(SettingsActivity.this, "");
-                        draw();
-                    }
-                })
-                .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        if (in.getText().toString().trim().isEmpty()) return;
-                        Updater.setToken(SettingsActivity.this, in.getText().toString());
-                        draw();
-                    }
-                }).show();
     }
 
     private void checkGithub() {

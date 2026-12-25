@@ -34,7 +34,7 @@ final class Assist {
         {"dockMax", "i", "3", "6", "Most dock icons", "3,4,5,6"},
         {"dockStyle", "i", "0", "2", "Dock style", "Frosted glass,No background,Solid"},
         {"dockCorners", "i", "0", "2", "Dock corners", "Square,Soft,Round"},
-        {"dockInfo", "i", "0", "4", "Dock widget", "None,Time and date,Battery,Next event,Weather here"},
+        {"dockInfo", "i", "0", "5", "Dock widget", "None,Time and date,Battery,Next event,Weather here,Sunrise and sunset"},
         {"wrapPages", "b", "0", "1", "Loop around the screens", "Off,On"},
         {"noteLines", "b", "0", "1", "Latest message under app names", "Off,On"},
         {"wallBlur", "i", "0", "3", "Blur the picture", "Off,Soft,Medium,Strong"},

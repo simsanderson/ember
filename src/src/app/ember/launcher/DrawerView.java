@@ -835,6 +835,16 @@ final class DrawerView extends LinearLayout {
                             .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false));
                 }
             });
+        } else if (Commands.stopwatch(typed)) {
+            section(extras, "Stopwatch");
+            extra(extras, "Open the stopwatch", new Runnable() {
+                public void run() { Stopwatch.show(getContext()); }
+            });
+        } else if (Commands.scan(typed)) {
+            section(extras, "QR code");
+            extra(extras, "Open the camera to scan a code", new Runnable() {
+                public void run() { open(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); }
+            });
         } else if (number != null) {
             section(extras, "Phone number");
             extra(extras, "Call " + typed, new Runnable() {

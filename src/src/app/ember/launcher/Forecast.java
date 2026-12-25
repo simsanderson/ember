@@ -17,7 +17,7 @@ import java.util.Locale;
 /** A forecast from open-meteo.com (free, no account). Only a rounded position is sent. */
 final class Forecast {
     static final class Hour { String at, time; int temp, code, rain; boolean day; }
-    static final class Day { LocalDate date; int high, low, code, rain; }
+    static final class Day { LocalDate date; int high, low, code, rain; String rise, set; }
 
     int temp, feels, humidity, wind, code;
     boolean day;
@@ -28,7 +28,7 @@ final class Forecast {
         return String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f", lat, lon)
                 + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day"
                 + "&hourly=temperature_2m,precipitation_probability,weather_code,is_day"
-                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
                 + "&forecast_days=10&timezone=auto"
                 + (fahrenheit ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "");
     }
@@ -83,9 +83,27 @@ final class Forecast {
             x.low = (int) Math.round(d.getJSONArray("temperature_2m_min").optDouble(i, 0));
             x.code = d.getJSONArray("weather_code").optInt(i);
             x.rain = d.getJSONArray("precipitation_probability_max").optInt(i);
+            JSONArray up = d.optJSONArray("sunrise"), down = d.optJSONArray("sunset");
+            if (up != null && down != null && up.optString(i).length() >= 16 && down.optString(i).length() >= 16) {
+                x.rise = up.optString(i).substring(11, 16);
+                x.set = down.optString(i).substring(11, 16);
+            }
             f.days.add(x);
         }
         return f;
+    }
+
+    /** The next sunrise or sunset as two lines ("Sunset" over the time), or null if the forecast has none. */
+    String sun(java.time.LocalDateTime now) {
+        java.time.format.DateTimeFormatter clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT);
+        for (Day d : days) {
+            if (d.rise == null || d.date.isBefore(now.toLocalDate())) continue;
+            java.time.LocalTime rise = java.time.LocalTime.parse(d.rise), set = java.time.LocalTime.parse(d.set);
+            boolean today = d.date.equals(now.toLocalDate());
+            if (today && now.toLocalTime().isBefore(rise) || !today) return "Sunrise\n" + rise.format(clock);
+            if (now.toLocalTime().isBefore(set)) return "Sunset\n" + set.format(clock);
+        }
+        return null;
     }
 
     private static int round(JSONObject o, String k) throws JSONException { return (int) Math.round(o.getDouble(k)); }

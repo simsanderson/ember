@@ -161,6 +161,15 @@ public class CoreTest {
         check(mo != null && mo[0].equals("20") && mo[1].equals("USD") && mo[2].equals("EUR") && Money.parse("5 kg to lb") == null && Money.parse("5 usd to usd") == null
                 && Money.parse("1,500 jpy in gbp")[0].equals("1500") && Math.abs(Money.rate("{\"amount\":1.0,\"rates\":{\"EUR\":0.9215}}", "EUR") - 0.9215) < 1e-9 && Money.rate("{}", "EUR") == 0
                 && Money.show(20, 0.92, "EUR").equals("18.40 EUR"), "currency");
+        Shake sh = new Shake();
+        boolean shook = false;
+        for (int i = 0; i < 6; i++) shook |= sh.feed(1000 + i * 200L, 0, 0, 30); // six hard jolts, 200 ms apart
+        Shake gentle = new Shake();
+        boolean walked = false;
+        for (int i = 0; i < 40; i++) walked |= gentle.feed(1000 + i * 200L, 0, 0, 14); // about 1.4 g: just walking
+        check(shook && !walked, "shaking is told from walking");
+        check(Commands.stopwatch("stopwatch") && Commands.stopwatch("Stop watch") && !Commands.stopwatch("stop")
+                && Commands.scan("qr code") && Commands.scan("scan qr") && Commands.scan("QR") && !Commands.scan("qrs and more"), "stopwatch and scan commands");
         String lc = LookCode.pack("Night \u2615", "{\"accentChoice\":{\"t\":\"i\",\"v\":2}}");
         String[] lk = LookCode.unpack("here you go\n" + lc + "\nthanks");
         check(lc.startsWith("ember-look:") && lk != null && lk[0].equals("Night \u2615") && lk[1].equals("{\"accentChoice\":{\"t\":\"i\",\"v\":2}}")

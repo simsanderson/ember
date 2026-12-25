@@ -24,7 +24,7 @@ final class Layouts {
     static boolean separate(SharedPreferences p) { return p.getBoolean("splitLayouts", false); }
 
     private static boolean layout(String k) {
-        if (k.startsWith("page:")) return true;
+        if (k.startsWith("page:") || k.startsWith("pageCols:")) return true;
         for (String s : KEYS) if (s.equals(k)) return true;
         return false;
     }
@@ -70,6 +70,35 @@ final class Layouts {
                 cards.append(card).append(item.substring(comma)).append(';');
             }
             e.putString("other:widgets", cards.toString()).putInt("cardId", card).putBoolean("otherMade", true);
+        }
+        e.apply();
+    }
+
+    /**
+     * A ready-made layout for the open Fold: its own home apart from the folded one, two pages side by side, a taskbar,
+     * six icons across, and the first screen filled with weather, the day's digest, a focus timer and battery.
+     * Call it while the phone is open. Cards are only added if the first screen is empty.
+     */
+    static void starter(SharedPreferences p) {
+        split(p, true);
+        SharedPreferences.Editor e = p.edit().putBoolean("sideBySide", true).putInt("dockMode", 2).putInt("columns", 6)
+                .putInt("drawerColumns", 6).putInt("screens", Math.max(1, p.getInt("screens", 1)));
+        String have = p.getString("widgets", "");
+        boolean empty = true;
+        for (String item : have.split(";")) {
+            String[] f = item.split(",");
+            if (f.length > 1 && f[1].equals("1")) empty = false;
+        }
+        if (empty) {
+            int id = p.getInt("cardId", 0);
+            String[][] cards = {{"weather", "180"}, {"digest", "150"}, {"pomodoro", "130"}, {"battery", "135"}};
+            StringBuilder all = new StringBuilder(have);
+            for (String[] c : cards) {
+                id--;
+                e.putString("card:" + id, "{\"type\":\"" + c[0] + "\"}");
+                all.append(id).append(",1,").append(c[1]).append(",4,0,0,-1;");
+            }
+            e.putString("widgets", all.toString()).putInt("cardId", id);
         }
         e.apply();
     }

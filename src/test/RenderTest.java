@@ -1093,6 +1093,21 @@ public class RenderTest {
         float d = act.getResources().getDisplayMetrics().density;
 
         // Real forecast text parses into what the card shows.
+        Forecast sunny = new Forecast();
+        Forecast.Day sd = new Forecast.Day();
+        sd.date = java.time.LocalDate.of(2026, 12, 25);
+        sd.rise = "07:12";
+        sd.set = "16:30";
+        sunny.days.add(sd);
+        Forecast.Day tomorrow = new Forecast.Day();
+        tomorrow.date = sd.date.plusDays(1);
+        tomorrow.rise = "07:13";
+        tomorrow.set = "16:31";
+        sunny.days.add(tomorrow);
+        assertTrue(sunny.sun(java.time.LocalDateTime.of(2026, 12, 25, 5, 0)).startsWith("Sunrise\n"));
+        assertTrue(sunny.sun(java.time.LocalDateTime.of(2026, 12, 25, 10, 0)).startsWith("Sunset\n"));
+        assertTrue(sunny.sun(java.time.LocalDateTime.of(2026, 12, 25, 20, 0)).startsWith("Sunrise\n"));
+        assertNull(new Forecast().sun(java.time.LocalDateTime.now()));
         Forecast f = Forecast.parse(meteo());
         assertEquals(10, f.days.size());
         assertEquals(1, f.hours.size() > 0 ? 1 : 0);

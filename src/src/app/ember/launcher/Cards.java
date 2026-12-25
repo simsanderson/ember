@@ -74,6 +74,28 @@ final class Cards {
                 pic.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { repo.launch(app, v); } });
                 box.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { repo.launch(app, v); } });
             }
+        } else if (type.equals("shortcut")) {
+            label = s.optString("label", "Shortcut");
+            try {
+                android.content.pm.LauncherApps.ShortcutQuery q = new android.content.pm.LauncherApps.ShortcutQuery();
+                q.setPackage(s.optString("pkg"));
+                q.setShortcutIds(java.util.Collections.singletonList(s.optString("id")));
+                q.setQueryFlags(android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                        | android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
+                        | android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST);
+                java.util.List<android.content.pm.ShortcutInfo> found = repo.launcher.getShortcuts(q, android.os.Process.myUserHandle());
+                if (found != null && !found.isEmpty()) {
+                    final android.content.pm.ShortcutInfo si = found.get(0);
+                    pic.setImageDrawable(repo.launcher.getShortcutIconDrawable(si, 0));
+                    View.OnClickListener go = new View.OnClickListener() {
+                        public void onClick(View v) {
+                            try { repo.launcher.startShortcut(si, null, null); } catch (RuntimeException ignored) { }
+                        }
+                    };
+                    pic.setOnClickListener(go);
+                    box.setOnClickListener(go);
+                }
+            } catch (RuntimeException ignored) { }
         } else {
             final String id = s.optString("id");
             label = dirs == null ? "Folder" : dirs.name(id);
@@ -98,7 +120,7 @@ final class Cards {
     }
 
     View view(JSONObject s) {
-        if (s.optString("type").equals("app") || s.optString("type").equals("dir")) return tile(s);
+        if (s.optString("type").equals("app") || s.optString("type").equals("dir") || s.optString("type").equals("shortcut")) return tile(s);
         if (s.optString("type").equals("stack")) return stack(s);
         final Done keep = this.keep; // what this card saves to, kept even if the field is pointed elsewhere later
         LinearLayout box = new LinearLayout(a);
@@ -554,7 +576,7 @@ final class Cards {
 
     void edit(final JSONObject s, final Done done) {
         String type = s.optString("type");
-        if (type.equals("app") || type.equals("dir")) return; // nothing to change but where it sits
+        if (type.equals("app") || type.equals("dir") || type.equals("shortcut")) return; // nothing to change but where it sits
         if (type.equals("apps")) {
             pickApps(s, done);
             return;

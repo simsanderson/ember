@@ -463,7 +463,7 @@ public final class SettingsActivity extends Activity {
         toggle("Live calendar and clock icons", "The calendar shows today's date and the clock shows the time", "liveIcons", true);
         cycle("Folder cover", "folderCover", 0, FolderIcon.COVERS, new int[] {0, 1, 2, 3});
         cycle("Folders open as", "folderOpen", 0, new String[] {"A card by the icon", "The whole screen"}, new int[] {0, 1});
-        cycle("Dock widget", "dockInfo", 0, new String[] {"None", "Time and date", "Battery", "Next event", "Weather here"}, new int[] {0, 1, 2, 3, 4});
+        cycle("Dock widget", "dockInfo", 0, new String[] {"None", "Time and date", "Battery", "Next event", "Weather here", "Sunrise and sunset"}, new int[] {0, 1, 2, 3, 4, 5});
         cycle("Dock style", "dockStyle", 0, new String[] {"Frosted glass", "No background", "Solid"}, new int[] {0, 1, 2});
         cycle("Dock corners", "dockCorners", 2, new String[] {"Square", "Soft", "Round"}, new int[] {0, 1, 2});
         cycle("Dock", "dockMode", 0, new String[] {"Always there", "Hidden until I swipe up from the bottom", "A taskbar when unfolded"}, new int[] {0, 1, 2});
@@ -639,6 +639,20 @@ public final class SettingsActivity extends Activity {
             }
         });
 
+        row("Fold starter layout", "A ready-made home for the open phone: two pages side by side, a taskbar, six icons across and a first screen of weather, digest, focus timer and battery. The folded home stays as it is.", null, new Runnable() {
+            public void run() {
+                if (!Layouts.open(SettingsActivity.this)) {
+                    Toast.makeText(SettingsActivity.this, "Open your phone first. This sets up the inner screen", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                History.keep(prefs, "before the Fold starter layout", true);
+                Layouts.starter(prefs);
+                restored = true; // rebuild home
+                Toast.makeText(SettingsActivity.this, "Done. Layout history can take it back", Toast.LENGTH_LONG).show();
+                draw();
+            }
+        });
+
         section(Glyph.CLOUD, "Info on home", "Weather, calendar, alarm, music and dots");
         cycle("Line of the day", "dailyLine", 0, new String[] {"Off", "A verse", "A saying"}, new int[] {0, 1, 2});
         permission("Starred contacts under the date", "Fills the favourite people row from contacts you've starred", "starredPeople", android.Manifest.permission.READ_CONTACTS);
@@ -751,6 +765,7 @@ public final class SettingsActivity extends Activity {
         gestureRow("Swipe up", "swipeUpAction", "drawer");
         gestureRow("Double-tap", "doubleTapAction", prefs.getBoolean("doubleTap", false) ? "lock" : "none");
         gestureRow("Hold on empty space", "holdAction", "edit");
+        gestureRow("Shake the phone", "shakeAction", "none");
         apps("Apps in the quick panel", "panelApps", "Shown when a gesture opens the panel");
         heading("CLOCK AND DATE");
         gestureRow("Tap the clock", "clockTap", "alarms");

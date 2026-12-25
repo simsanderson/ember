@@ -22,7 +22,11 @@ public final class PinShortcutActivity extends Activity {
                     && r.isValid() && r.accept()) {
                 CharSequence name = r.getShortcutInfo() == null ? null : r.getShortcutInfo().getShortLabel();
                 ShortcutIndex.stale();
-                Toast.makeText(this, (name == null ? "Shortcut" : name) + " added. Find it by searching", Toast.LENGTH_LONG).show();
+                android.content.SharedPreferences p = getSharedPreferences("ember", MODE_PRIVATE);
+                String label = (name == null ? "Shortcut" : name.toString()).replace('\u0001', ' ').replace('\n', ' ');
+                p.edit().putString("newShortcuts", p.getString("newShortcuts", "") + r.getShortcutInfo().getPackage()
+                        + "\u0001" + r.getShortcutInfo().getId() + "\u0001" + label + "\n").apply(); // home puts it on a screen
+                Toast.makeText(this, (name == null ? "Shortcut" : name) + " added to your first screen", Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException ignored) { }
         finish();

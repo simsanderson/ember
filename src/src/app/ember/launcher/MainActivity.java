@@ -460,7 +460,8 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         }
         gridPages.clear();
         for (int i = 0; i < appPages(); i++) {
-            GridPage page = new GridPage(this, i, repo.prefs.getInt("columns", Ui.columns() + (builtOpen && pager.span == 1 ? 2 : 0)));
+            int ownCols = repo.prefs.getInt("pageCols:" + i, 0); // this page's own number of columns, or 0 for the home setting
+            GridPage page = new GridPage(this, i, ownCols > 0 ? ownCols : repo.prefs.getInt("columns", Ui.columns() + (builtOpen && pager.span == 1 ? 2 : 0)));
             page.setPadding(Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8), 0);
             gridPages.add(page);
             pager.addView(page);
@@ -709,7 +710,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             e.putString("page:" + i, repo.prefs.getString("page:" + (i + 1), ""));
             if (repo.prefs.contains("appName:" + (i + 1))) e.putString("appName:" + i, repo.prefs.getString("appName:" + (i + 1), ""));
             else e.remove("appName:" + i);
+            if (repo.prefs.contains("pageCols:" + (i + 1))) e.putInt("pageCols:" + i, repo.prefs.getInt("pageCols:" + (i + 1), 0));
+            else e.remove("pageCols:" + i);
         }
+        e.remove("pageCols:" + (n - 1));
         ScreenPics.drop(this, "a", page, n);
         e.putString("screensOff", Screens.drop(repo.prefs.getString("screensOff", ""), "a", page));
         e.remove("appName:" + (n - 1)).remove("page:" + (n - 1)).putInt("appPages", n - 1).apply();
@@ -1063,6 +1067,25 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 });
             }
         });
+        final int own = repo.prefs.getInt("pageCols:" + page, 0);
+        s.item(null, "Icons across", own == 0 ? "Same as the home setting" : own + " across, just on this screen", new Runnable() {
+            public void run() {
+                Sheet c = new Sheet(MainActivity.this, "Icons across this screen");
+                int[] choices = {0, 3, 4, 5, 6, 7, 8};
+                for (int i = 0; i < choices.length; i++) {
+                    final int n = choices[i];
+                    c.item(n == 0 ? "Same as home" : n + " across", new Runnable() {
+                        public void run() {
+                            android.content.SharedPreferences.Editor e = repo.prefs.edit();
+                            if (n == 0) e.remove("pageCols:" + page); else e.putInt("pageCols:" + page, n);
+                            e.apply();
+                            buildScreens();
+                        }
+                    });
+                }
+                c.show();
+            }
+        });
         s.item(null, "Delete page", "The apps stay installed", new Runnable() { public void run() { deletePage(page); } });
         s.show();
     }
@@ -1385,6 +1408,45 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         if (s != null) sensors.registerListener(tilter, s, android.hardware.SensorManager.SENSOR_DELAY_UI);
     }
 
+    /** Shortcuts other apps asked to pin (Chrome's Install app, say) become tiles on the first screen. */
+    private void adoptShortcuts() {
+        String waiting = repo.prefs.getString("newShortcuts", "");
+        if (waiting.isEmpty()) return;
+        repo.prefs.edit().remove("newShortcuts").apply();
+        for (String line : waiting.split("\n")) {
+            String[] f = line.split("\u0001");
+            if (f.length < 3) continue;
+            try {
+                widgets.addCard(new org.json.JSONObject().put("type", "shortcut").put("pkg", f[0]).put("id", f[1]).put("label", f[2]), 1);
+            } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
+        }
+    }
+
+    private final Shake shaker = new Shake();
+    private android.hardware.SensorManager shakeSensors;
+    private final android.hardware.SensorEventListener shakeListener = new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            if (shaker.feed(android.os.SystemClock.uptimeMillis(), e.values[0], e.values[1], e.values[2])) {
+                gesture(repo.prefs.getString("shakeAction", "none"));
+            }
+        }
+        public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    /** Shaking the phone does what you chose, while home is showing. */
+    private void startShake() {
+        stopShake();
+        if (repo.prefs.getString("shakeAction", "none").equals("none")) return;
+        shakeSensors = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+        android.hardware.Sensor s = shakeSensors == null ? null : shakeSensors.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+        if (s != null) shakeSensors.registerListener(shakeListener, s, android.hardware.SensorManager.SENSOR_DELAY_GAME);
+    }
+
+    private void stopShake() {
+        if (shakeSensors != null) shakeSensors.unregisterListener(shakeListener);
+        shakeSensors = null;
+    }
+
     private void stopTilt() {
         if (sensors != null) sensors.unregisterListener(tilter);
         sensors = null;
@@ -1392,6 +1454,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
     @Override protected void onPause() {
         stopTilt();
+        stopShake();
         super.onPause();
     }
 
@@ -2110,6 +2173,22 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     }
                 }
             }, 6000);
+        } else if (kind == 5) {
+            if (!WeatherCard.allowed(this)) {
+                dockInfo.setText("Sun times\ntap to allow");
+                return;
+            }
+            Forecast f = WeatherCard.forecast(repo.prefs);
+            String sun = f == null ? null : f.sun(java.time.LocalDateTime.now());
+            dockInfo.setText(sun == null ? "Sun times\ngetting them\u2026" : sun);
+            WeatherCard.refresh(this, repo.prefs);
+            main.postDelayed(new Runnable() {
+                public void run() {
+                    Forecast g = WeatherCard.forecast(repo.prefs);
+                    String s = g == null ? null : g.sun(java.time.LocalDateTime.now());
+                    if (s != null && dockInfo != null && repo.prefs.getInt("dockInfo", 0) == 5 && !isDestroyed()) dockInfo.setText(s);
+                }
+            }, 6000);
         } else {
             dockInfo.setText(dockEvent.isEmpty() ? (Agenda.allowed(this) ? "No events\nsoon" : "Calendar\nnot allowed") : dockEvent);
             if (!Agenda.allowed(this)) return;
@@ -2156,7 +2235,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     try {
                         if (infoKind == 1) start(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS));
                         else if (infoKind == 2) start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
-                        else if (infoKind == 4) {
+                        else if (infoKind == 4 || infoKind == 5) {
                             if (WeatherCard.allowed(MainActivity.this)) start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=weather")));
                             else requestPermissions(new String[] {android.Manifest.permission.ACCESS_COARSE_LOCATION}, WeatherCard.REQ_LOCATION);
                         }
@@ -3564,6 +3643,8 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             }
         });
         startTilt();
+        startShake();
+        adoptShortcuts();
         weekly();
         syncDnd();
         crashNotice();

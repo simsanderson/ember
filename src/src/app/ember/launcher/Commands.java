@@ -73,6 +73,12 @@ final class Commands {
         return (t.startsWith("+") ? "+" : "") + digits;
     }
 
+    /** True for "stopwatch" or "stop watch". */
+    static boolean stopwatch(String typed) { return typed.trim().toLowerCase(Locale.ROOT).matches("(?:a\\s+)?stop\\s?watch"); }
+
+    /** True for asking to scan a QR code: "qr", "qr code", "scan qr", "scan". */
+    static boolean scan(String typed) { return typed.trim().toLowerCase(Locale.ROOT).matches("(?:scan\\s+)?(?:a\\s+)?(?:qr(?:\\s?code)?|barcode|scan(?:ner)?)(?:\\s+code)?"); }
+
     static String length(int seconds) {
         int h = seconds / 3600, m = seconds % 3600 / 60, s = seconds % 60;
         return ((h > 0 ? h + " hr " : "") + (m > 0 ? m + " min " : "") + (s > 0 ? s + " sec" : "")).trim();

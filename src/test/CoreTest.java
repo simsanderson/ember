@@ -171,6 +171,14 @@ public class CoreTest {
         java.util.List<Slots.Slot> full = new java.util.ArrayList<Slots.Slot>();
         for (int i = 0; i < 6; i++) full.add(new Slots.Slot("k" + i, i % 3, i / 3));
         check(!Slots.reflow(full, "new", 0, 0, 3, 2) && full.size() == 6 && Slots.at(full, 0, 0).key.equals("k0"), "a full page is left alone");
+        java.util.List<Grid.Box> pair = new java.util.ArrayList<Grid.Box>();
+        pair.add(new Grid.Box(0, 10, 4, 6)); // a full-width widget lower down
+        Grid.Box lifted = new Grid.Box(0, 11, 4, 5); // the one from the top, dropped on it
+        check(Grid.swap(pair, lifted, 0, 0, 4) == 0 && pair.get(0).row == 0 && pair.get(0).col == 0, "two widgets trade places");
+        java.util.List<Grid.Box> crowd = new java.util.ArrayList<Grid.Box>();
+        crowd.add(new Grid.Box(0, 10, 2, 6));
+        crowd.add(new Grid.Box(2, 10, 2, 6));
+        check(Grid.swap(crowd, new Grid.Box(0, 10, 4, 5), 0, 0, 4) == -1, "no trade when it lands on two");
         java.util.List<Slots.Slot> sw = new java.util.ArrayList<Slots.Slot>();
         sw.add(new Slots.Slot("a", 0, 0));
         sw.add(new Slots.Slot("b", 1, 0));

@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.21.1", "Widgets swap places: drag one onto exactly one other and they trade, the other going to where yours started, if it fits there. Over two at once, or when it would not fit, the one you are dragging still gives way as before."},
         {"4.21.0", "Three changes to arranging. Dropping an icon on another now swaps them by default, and the other one slides to your icon's place as you hover. Settings, Home screen, Dropping an icon on another, also offers Pushes it away (Android's own way: the icon and the line behind it move on ahead of your finger) and Shifts the row along. Widgets can no longer be pushed below the bottom of their screen, and any that already were are pulled back up."},
         {"4.20.1", "Rearranging icons, tuned against the way Android's own launcher does it: when you hold an icon over another, the ones that will move lean a little way first, and only if you stay for a moment do they make room. Passing across the edge of a cell moves nothing."},
         {"4.20.0", "Rearranging icons works like other launchers now. Carry an icon across a screen and the icons slide out of the way to make room, with the landing cell marked; drop it and it stays where the gap opened. Dragging forward closes the gap behind it. A folder under your finger doesn't move aside, as the icon would go inside. Over the apps on home, the icons slide along as well. A full screen is left alone."},

@@ -114,7 +114,7 @@ final class Shelf extends ViewGroup {
     /** Puts the others back where they were, then makes room around the dragged one. */
     void preview() {
         for (int i = 0; i < order.size(); i++) {
-            if (order.get(i) != dragged) order.get(i).row = before.get(i)[0];
+            if (order.get(i) != dragged) { order.get(i).row = before.get(i)[0]; order.get(i).col = before.get(i)[1]; }
         }
         if (dragged != null) { // the dragged one gives way to what it lands on, so nothing else is shoved about
             List<Grid.Box> others = new ArrayList<Grid.Box>();
@@ -122,8 +122,23 @@ final class Shelf extends ViewGroup {
                 if (f != dragged && f.getVisibility() != GONE) others.add(new Grid.Box(f.col, f.row, f.cols, rows(f.height)));
             }
             Grid.Box mine = new Grid.Box(dragged.col, dragged.row, dragged.cols, rows(dragged.height));
-            Grid.yield(others, mine, before.get(order.indexOf(dragged))[0]);
-            dragged.row = mine.row;
+            int[] start = before.get(order.indexOf(dragged));
+            int traded = Grid.swap(others, mine, start[1], start[0], Grid.COLUMNS);
+            if (traded >= 0) { // dropped on one other widget: they trade places
+                WidgetFrame other = null;
+                int n = 0;
+                for (WidgetFrame f : order) {
+                    if (f == dragged || f.getVisibility() == GONE) continue;
+                    if (n++ == traded) other = f;
+                }
+                if (other != null) {
+                    other.col = others.get(traded).col;
+                    other.row = others.get(traded).row;
+                }
+            } else {
+                Grid.yield(others, mine, start[0]);
+                dragged.row = mine.row;
+            }
         }
         settle(dragged);
         if (dragged != null && overflows()) { // that would push something below the page: stay where it last fitted

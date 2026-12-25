@@ -21,6 +21,28 @@ final class Grid {
      * The widget being dragged gives way instead of shoving the others: if it lands on something it moves to the
      * nearest free row in its column, just above or just below. The others keep their places.
      */
+    /**
+     * Dropped on exactly one other widget: the two trade places. The other one goes to where the dragged one started
+     * (its top-left corner there), if it fits without touching anything else. Returns the index in `others` that moved, or -1.
+     */
+    static int swap(List<Box> others, Box mine, int startCol, int startRow, int columns) {
+        int hit = -1;
+        for (int i = 0; i < others.size(); i++) {
+            Box o = others.get(i);
+            if (o.row < 0 || !mine.hits(o)) continue;
+            if (hit >= 0) return -1; // more than one: nothing to trade with
+            hit = i;
+        }
+        if (hit < 0) return -1;
+        Box o = others.get(hit);
+        Box there = new Box(Math.max(0, Math.min(columns - o.cols, startCol)), Math.max(0, startRow), o.cols, o.rows);
+        if (there.hits(mine)) return -1;
+        for (int i = 0; i < others.size(); i++) if (i != hit && others.get(i).row >= 0 && there.hits(others.get(i))) return -1;
+        o.col = there.col;
+        o.row = there.row;
+        return hit;
+    }
+
     static void yield(List<Box> others, Box d, int from) {
         if (!hitsAny(others, d)) return;
         int best = -1, want = d.row;

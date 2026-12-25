@@ -2401,9 +2401,17 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         } catch (RuntimeException ignored) { }
 
         final boolean onHome = repo.homePins().contains(a.key);
+        final View pinFrom = v;
         s.tile(Glyph.PIN, onHome ? "Unpin" : "Pin", new Runnable() {
             public void run() {
-                if (onHome) { undoable(a.label); unpinHome(a.key); } else { repo.setHidden(a.key, false); pinHome(a.key); }
+                if (onHome) { undoable(a.label); unpinHome(a.key); } else {
+                    for (GridPage g : strips) if (isWithin(pinFrom, g)) { // pinned from a screen: it lives in the cluster now
+                        List<Slots.Slot> on = slots(g.index);
+                        Slots.Slot gone = Slots.of(on, a.key);
+                        if (gone != null) { on.remove(gone); save(g.index, on); }
+                    }
+                    repo.setHidden(a.key, false); pinHome(a.key);
+                }
             }
         });
         if (fromHome) s.tile(Glyph.REMOVE, "Remove", new Runnable() {

@@ -57,7 +57,7 @@ final class Walls {
     /** By subject, then by name. Folders that were present and held pictures when this version was built. */
     static final Source[] SOURCES = {
         new Source("Landscapes and nature", NATURE,
-                "Portrait nature", "Skies, trees, lakes and coasts, drawn to fit a phone \u00B7 160 \u00B7 Noctiwall, MIT"),
+                "Portrait nature", "Skies, trees, lakes and coasts, drawn to fit a phone \u00B7 355 \u00B7 Noctiwall, MIT"),
         new Source("Mine", LOVED, "Favourites", "Pictures you saved from the Pictures menu"),
     };
 

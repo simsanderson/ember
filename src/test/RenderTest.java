@@ -560,7 +560,7 @@ public class RenderTest {
         }
 
         Walls walls = new Walls(act, repo.prefs);
-        assertEquals(355, walls.bundledList(Walls.NATURE).size());
+        assertEquals(541, walls.bundledList(Walls.NATURE).size());
         walls.choose(Walls.NATURE);
         walls.plain(true);
         assertTrue(walls.plain());

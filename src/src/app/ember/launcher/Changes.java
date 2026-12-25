@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.14.0", "Portrait nature grew from 355 to 541 pictures. The new ones are real photographs: mountains, lakes, forests, coasts, city streets, bridges and towers, plus a few in black and white. Real black and white portrait photos are scarce, so there are only a handful so far."},
         {"4.13.0", "Portrait nature grew from 160 to 355 pictures: tall mountains, rivers, lakes, forests and coasts, many of them cinematic. Pinning an app from one of your home screens now moves it to the home cluster, so pinned and most used apps sit together there."},
         {"4.12.2", "Pinning an app to home is easier to find: hold an app and tap Pin (it was called Keep). Pinned apps come first on home, then your most used. Selecting several apps in the drawer offers Pin to home too."},
         {"4.12.1", "The NASA and museum collections are gone too, so Portrait nature is the only collection besides your Favourites and anything you add yourself. It is ticked for you after this update."},

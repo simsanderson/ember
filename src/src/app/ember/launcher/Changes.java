@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.15.1", "After an update Ember now comes back to the front by itself instead of leaving you on the stock launcher. Portrait nature now picks pictures at random instead of going through the list in order."},
         {"4.15.0", "Portrait nature grew from 541 to 577 pictures: 36 black and white photographs of mountains, the moon, clouds, misty forests, towers and a bridge in the snow."},
         {"4.14.0", "Portrait nature grew from 355 to 541 pictures. The new ones are real photographs: mountains, lakes, forests, coasts, city streets, bridges and towers, plus a few in black and white. Real black and white portrait photos are scarce, so there are only a handful so far."},
         {"4.13.0", "Portrait nature grew from 160 to 355 pictures: tall mountains, rivers, lakes, forests and coasts, many of them cinematic. Pinning an app from one of your home screens now moves it to the home cluster, so pinned and most used apps sit together there."},

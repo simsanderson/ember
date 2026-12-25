@@ -505,7 +505,7 @@ final class Walls {
         if (bundled(spec)) {
             List<String> all = bundledList(spec);
             if (all.isEmpty()) throw new IOException("No pictures found");
-            int n = unblocked(all, last + 1, blocked);
+            int n = unblocked(all, all.size() < 2 ? 0 : (last + 1 + new java.util.Random().nextInt(all.size() - 1)) % all.size(), blocked); // random, never the same one twice running
             if (n < 0) throw new IOException("Every picture here has been hidden");
             save(read(all.get(n), 25 << 20, null), spec, n, all.get(n), w);
             return;

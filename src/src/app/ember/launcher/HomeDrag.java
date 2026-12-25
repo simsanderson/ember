@@ -46,9 +46,10 @@ final class HomeDrag implements View.OnDragListener {
     private int edge;
     private GridPage over; // the page an icon is being carried across
     private int[] overCell;
+    private boolean overArmed;
     private final Runnable hover = new Runnable() {
         public void run() {
-            if (app != null && over != null && overCell != null) over.preview(app.key, overCell[0], overCell[1]);
+            if (app != null && over != null && overCell != null) over.preview(app.key, overCell[0], overCell[1], true);
             if (app != null && over == null && clusterAt >= 0) previewCluster();
         }
     };
@@ -137,10 +138,17 @@ final class HomeDrag implements View.OnDragListener {
         if (page != null) {
             Rect g = in(page);
             int[] cell = page.cellAt(x - g.left, y - g.top);
-            if (overCell == null || cell[0] != overCell[0] || cell[1] != overCell[1]) {
+            boolean armed = !page.occupied(cell[0], cell[1]) || page.nearCentre(x - g.left, y - g.top, cell[0], cell[1]);
+            if (overCell == null || cell[0] != overCell[0] || cell[1] != overCell[1] || armed != overArmed) {
                 overCell = cell;
+                overArmed = armed;
                 root.removeCallbacks(hover);
-                root.postDelayed(hover, 110);
+                if (!armed) {
+                    page.unpreview(); // only passing across the edge of a cell: nothing moves
+                } else {
+                    page.preview(app.key, cell[0], cell[1], false); // lean now, make room if it stays
+                    root.postDelayed(hover, 450);
+                }
             }
             if (clusterShown >= 0) { clusterShown = -2; cluster.unshift(); }
             clusterAt = -1;
@@ -159,7 +167,7 @@ final class HomeDrag implements View.OnDragListener {
             clusterAt = hit;
             root.removeCallbacks(hover);
             if (hit < 0) { if (clusterShown >= 0) { clusterShown = -2; cluster.unshift(); } }
-            else root.postDelayed(hover, 110);
+            else root.postDelayed(hover, 450);
         }
     }
 

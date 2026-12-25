@@ -42,7 +42,22 @@ final class GridPage extends ViewGroup {
      * While an icon is carried over this page: the icons make room as they will on drop, sliding along, and the
      * cell it will land in is marked. A folder under the finger makes no room: the icon would go inside it.
      */
-    void preview(String key, int col, int row) {
+    boolean occupied(int col, int row) {
+        for (int[] p : places) if (p[0] == col && p[1] == row) return true;
+        return false;
+    }
+
+    /** Close enough to the middle of its cell to mean it: passing across the edge between two cells doesn't. */
+    boolean nearCentre(float x, float y, int col, int row) {
+        int cw = (getWidth() - getPaddingLeft() - getPaddingRight()) / Math.max(1, columns), ch = cellHeight();
+        return Math.abs(x - (getPaddingLeft() + (col + 0.5f) * cw)) < cw * 0.42f && Math.abs(y - (getPaddingTop() + (row + 0.5f) * ch)) < ch * 0.42f;
+    }
+
+    /**
+     * What Android's own launcher does: first a hint, the icons that will have to move lean a little way towards where
+     * they are going; and only if the finger stays, `full` is true and they actually go.
+     */
+    void preview(String key, int col, int row, boolean full) {
         List<Slots.Slot> now = new ArrayList<Slots.Slot>();
         for (int i = 1; i < getChildCount(); i++) {
             Object tag = getChildAt(i).getTag();
@@ -66,9 +81,11 @@ final class GridPage extends ViewGroup {
                 lifted = v;
                 v.animate().alpha(0f).setDuration(Ui.ms(120)).start();
             }
-            float dx = !room || inside || was == null || to == null ? 0 : (to.col - was.col) * cw;
-            float dy = !room || inside || was == null || to == null ? 0 : (to.row - was.row) * ch;
-            v.animate().translationX(dx).translationY(dy).setDuration(Ui.ms(180)).start();
+            boolean moves = room && !inside && was != null && to != null;
+            float lean = Ui.dp(getContext(), 7);
+            float dx = !moves ? 0 : full ? (to.col - was.col) * cw : Math.signum(to.col - was.col) * lean;
+            float dy = !moves ? 0 : full ? (to.row - was.row) * ch : Math.signum(to.row - was.row) * lean;
+            v.animate().translationX(dx).translationY(dy).setDuration(Ui.ms(full ? 180 : 120)).start();
         }
         invalidate();
     }

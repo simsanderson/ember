@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.20.1", "Rearranging icons, tuned against the way Android's own launcher does it: when you hold an icon over another, the ones that will move lean a little way first, and only if you stay for a moment do they make room. Passing across the edge of a cell moves nothing."},
         {"4.20.0", "Rearranging icons works like other launchers now. Carry an icon across a screen and the icons slide out of the way to make room, with the landing cell marked; drop it and it stays where the gap opened. Dragging forward closes the gap behind it. A folder under your finger doesn't move aside, as the icon would go inside. Over the apps on home, the icons slide along as well. A full screen is left alone."},
         {"4.19.4", "Smoother widget dragging: the page only rearranges when your finger moves into a different cell, instead of on every touch, and the other widgets slide to their new places rather than jumping."},
         {"4.19.3", "Moving widgets, refined: a widget you drag only gives way in the direction you are moving it, and if there is no free place it pushes the others as before. Replaces 4.19.2, which could snap a widget back to where it started."},

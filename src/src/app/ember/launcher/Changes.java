@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.18.1", "Fixes installing from Chrome while Ember is your home app. Chrome's Install app and Add to Home screen ask the home app to confirm a shortcut, and Ember never answered, so the install failed until you switched back to One UI. Ember now accepts them, and the shortcut can be found by searching."},
         {"4.18.0", "Dock widget has a new choice, Weather here: the temperature and conditions where you are, in the tile at the left of the dock. Tap it once to allow approximate location (Ember only uses it to ask for the forecast), and tap it again for the full forecast."},
         {"4.17.1", "Currency conversion in search is now on by default and understands more ways of asking: \u201C20 usd to eur\u201D, \u201C$50 in pounds\u201D, \u201C100 euros to yen\u201D. It looks up the European Central Bank's daily rates only when you type such a question, and you can turn it off in Settings, Search."},
         {"4.17.0", "Two additions. Settings, Look, Icon style: eight ready-made icon looks that set shape and colours together, such as Round, Mono and Ember. And when file search is on, the search box shows your four newest files before you type anything (switch it off in Settings, Files)."},

@@ -24,6 +24,8 @@ final class ShortcutIndex {
     private static volatile List<Hit> all = new ArrayList<Hit>();
     private static volatile long at;
 
+    static void stale() { at = 0; }
+
     private static synchronized void rebuild(AppRepo repo) {
         if (System.currentTimeMillis() - at < 300000L) return;
         List<Hit> out = new ArrayList<Hit>();
@@ -32,7 +34,8 @@ final class ShortcutIndex {
             try {
                 LauncherApps.ShortcutQuery q = new LauncherApps.ShortcutQuery();
                 q.setPackage(a.component.getPackageName());
-                q.setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST);
+                q.setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                        | LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED);
                 List<ShortcutInfo> list = repo.launcher.getShortcuts(q, a.user);
                 for (int i = 0; list != null && i < list.size() && i < 8; i++) {
                     ShortcutInfo si = list.get(i);

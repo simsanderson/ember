@@ -187,6 +187,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         searchBar.setPadding(searchBar.getPaddingLeft(), 0, searchBar.getPaddingRight(), 0);
         searchBar.setTextColor(Ui.DIM);
         searchBar.setContentDescription("Search");
+        googleOnSearchBar();
         searchBar.setBackground(Ui.ripple(new Frost(searchBar, 28, 0x2EFFFFFF)));
         LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, Ui.bar(this, Ui.by(40, 44, 48)));
         qp.setMargins(barSide(), Ui.dp(this, 2), barSide(), Ui.dp(this, 6));
@@ -1142,6 +1143,31 @@ public final class MainActivity extends Activity implements ClusterView.Listener
     }
 
     /** Search drops down over home, which stays in view behind it. */
+    private static final String GOOGLE_APP = "com.google.android.googlequicksearchbox";
+
+    /** The Google app's own icon at the left of the search pill: tap it to search Google, tap the rest to search your apps. */
+    private void googleOnSearchBar() {
+        final android.content.Intent go = getPackageManager().getLaunchIntentForPackage(GOOGLE_APP);
+        if (go == null) return;
+        try {
+            android.graphics.drawable.Drawable icon = getPackageManager().getApplicationIcon(GOOGLE_APP);
+            final int size = Ui.dp(this, 22);
+            icon.setBounds(0, 0, size, size);
+            searchBar.setText("  Search");
+            searchBar.setCompoundDrawables(icon, null, null, null);
+            searchBar.setCompoundDrawablePadding(Ui.dp(this, 6));
+            final int reach = searchBar.getPaddingLeft() + size + Ui.dp(this, 14);
+            searchBar.setOnTouchListener(new View.OnTouchListener() {
+                public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getActionMasked() != android.view.MotionEvent.ACTION_UP || e.getX() > reach) return false;
+                    v.setPressed(false);
+                    try { startActivity(go.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+                    return true;
+                }
+            });
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+    }
+
     private void openSearch() {
         drawerOpen = true;
         shade = true;

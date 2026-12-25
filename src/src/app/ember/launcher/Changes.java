@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.16.0", "The search bar on home now shows the Google icon. Tap the icon to search Google, or tap the rest of the bar to search your apps."},
         {"4.15.1", "After an update Ember now comes back to the front by itself instead of leaving you on the stock launcher. Portrait nature now picks pictures at random instead of going through the list in order."},
         {"4.15.0", "Portrait nature grew from 541 to 577 pictures: 36 black and white photographs of mountains, the moon, clouds, misty forests, towers and a bridge in the snow."},
         {"4.14.0", "Portrait nature grew from 355 to 541 pictures. The new ones are real photographs: mountains, lakes, forests, coasts, city streets, bridges and towers, plus a few in black and white. Real black and white portrait photos are scarce, so there are only a handful so far."},

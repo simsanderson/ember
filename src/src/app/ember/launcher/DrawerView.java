@@ -698,11 +698,49 @@ final class DrawerView extends LinearLayout {
 
     /** Everything that matches what is typed: apps, phone settings, contacts, files and the web. */
     private void results(final String typed) {
-        extras.removeAllViews();
-        if (typed.isEmpty() && searchOnly) idle();
+        final LinearLayout live = extras;
+        if (typed.isEmpty()) {
+            live.removeAllViews();
+            if (searchOnly) idle();
+            firstExtra = null;
+            ++searchNumber;
+            return;
+        }
+        // Built off to the side, then swapped in once the contacts, shortcuts and files have been found, so the
+        // list is replaced in one go instead of being cleared and then filled in piece by piece on every key.
+        final LinearLayout stage = new LinearLayout(getContext());
+        stage.setOrientation(VERTICAL);
+        final boolean[] swapped = {false};
+        settle = new Runnable() {
+            public void run() {
+                if (swapped[0]) return;
+                swapped[0] = true;
+                if (stage.getChildCount() == 0 && live.getChildCount() == 0) return;
+                if (searchNumber != staged) return; // a newer search has started
+                live.removeAllViews();
+                while (stage.getChildCount() > 0) {
+                    View v = stage.getChildAt(0);
+                    stage.removeViewAt(0);
+                    live.addView(v);
+                }
+            }
+        };
+        final Runnable commit = settle;
+        waiting = false;
+        extras = stage;
+        try { build(typed); } finally { extras = live; }
+        staged = searchNumber;
+        if (!waiting) commit.run();
+        else postDelayed(commit, live.getChildCount() == 0 ? 120 : 300);
+    }
+
+    private Runnable settle;
+    private boolean waiting;
+    private int staged;
+
+    private void build(final String typed) {
         firstExtra = null;
         final int mine = ++searchNumber;
-        if (typed.isEmpty()) return;
         final Context c = getContext();
         final String q = typed.trim();
 
@@ -884,6 +922,8 @@ final class DrawerView extends LinearLayout {
         final boolean wantShortcuts = repo.prefs.getBoolean("searchShortcuts", true) && q.length() >= 3;
         if (q.length() < 2 || (!contacts && !askSaved && !wantFiles && !wantEvents && !wantWiki && !wantShortcuts)) return;
         final LinearLayout peopleGroup = people, fileGroup = files, eventGroup = group(), wikiGroup = group(), shortGroup = group();
+        final Runnable done = settle;
+        waiting = true;
         new Thread(new Runnable() {
             public void run() {
                 final List<String[]> found = contacts ? people(c, q) : new ArrayList<String[]>();
@@ -944,6 +984,7 @@ final class DrawerView extends LinearLayout {
                                 }
                             });
                         }
+                        if (done != null) done.run();
                     }
                 });
             }

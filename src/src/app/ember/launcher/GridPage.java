@@ -34,6 +34,63 @@ final class GridPage extends ViewGroup {
 
     boolean isEmpty() { return places.isEmpty(); }
 
+    private int ghostCol = -1, ghostRow = -1;
+    private final android.graphics.Paint ghostPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private View lifted; // the icon being carried, out of sight while it is away
+
+    /**
+     * While an icon is carried over this page: the icons make room as they will on drop, sliding along, and the
+     * cell it will land in is marked. A folder under the finger makes no room: the icon would go inside it.
+     */
+    void preview(String key, int col, int row) {
+        List<Slots.Slot> now = new ArrayList<Slots.Slot>();
+        for (int i = 1; i < getChildCount(); i++) {
+            Object tag = getChildAt(i).getTag();
+            int[] at = places.get(i - 1);
+            if (tag instanceof String) now.add(new Slots.Slot((String) tag, at[0], at[1]));
+        }
+        Slots.Slot onto = Slots.at(now, col, row);
+        boolean inside = onto != null && onto.key.startsWith("dir:") && !key.startsWith("dir:");
+        List<Slots.Slot> then = new ArrayList<Slots.Slot>();
+        for (Slots.Slot s : now) then.add(new Slots.Slot(s.key, s.col, s.row));
+        boolean room = inside || Slots.reflow(then, key, col, row, columns, rows());
+        ghostCol = col;
+        ghostRow = row;
+        int cw = (getWidth() - getPaddingLeft() - getPaddingRight()) / Math.max(1, columns), ch = cellHeight();
+        for (int i = 1; i < getChildCount(); i++) {
+            View v = getChildAt(i);
+            Object tag = v.getTag();
+            if (!(tag instanceof String)) continue;
+            Slots.Slot was = Slots.of(now, (String) tag), to = Slots.of(then, (String) tag);
+            if (tag.equals(key)) {
+                lifted = v;
+                v.animate().alpha(0f).setDuration(Ui.ms(120)).start();
+            }
+            float dx = !room || inside || was == null || to == null ? 0 : (to.col - was.col) * cw;
+            float dy = !room || inside || was == null || to == null ? 0 : (to.row - was.row) * ch;
+            v.animate().translationX(dx).translationY(dy).setDuration(Ui.ms(180)).start();
+        }
+        invalidate();
+    }
+
+    /** Everything goes back where it is. */
+    void unpreview() {
+        ghostCol = ghostRow = -1;
+        for (int i = 1; i < getChildCount(); i++) getChildAt(i).animate().translationX(0).translationY(0).setDuration(Ui.ms(150)).start();
+        if (lifted != null) lifted.animate().alpha(1f).setDuration(Ui.ms(120)).start();
+        lifted = null;
+        invalidate();
+    }
+
+    @Override protected void onDraw(android.graphics.Canvas c) {
+        super.onDraw(c);
+        if (ghostCol < 0) return;
+        int cw = (getWidth() - getPaddingLeft() - getPaddingRight()) / Math.max(1, columns), ch = cellHeight(), pad = Ui.dp(getContext(), 4);
+        float x = getPaddingLeft() + ghostCol * cw, y = getPaddingTop() + ghostRow * ch;
+        ghostPaint.setColor(0x26FFFFFF);
+        c.drawRoundRect(new android.graphics.RectF(x + pad, y + pad, x + cw - pad, y + ch - pad), Ui.dp(getContext(), 18), Ui.dp(getContext(), 18), ghostPaint);
+    }
+
     final int index;
     final int columns;
     private final List<int[]> places = new ArrayList<int[]>(); // as shown, one per child
@@ -43,6 +100,7 @@ final class GridPage extends ViewGroup {
         super(c);
         this.index = index;
         this.columns = columns;
+        setWillNotDraw(false);
         hint = Ui.text(c, "Drag apps here from the app drawer,\nor hold an empty space.", 14, Ui.DIM);
         hint.setGravity(Gravity.CENTER);
         addView(hint);

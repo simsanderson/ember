@@ -54,6 +54,29 @@ final class ClusterView extends ViewGroup {
         invalidate();
     }
 
+    int style() { return style; }
+
+    /**
+     * While an icon is carried over home: the icons move as they will when it is dropped at cell `to`. `from` is
+     * where it was among them, or -1 when it comes from elsewhere (the last icon then has nowhere to go and stays).
+     */
+    void shift(int from, int to) {
+        int n = getChildCount();
+        java.util.List<Integer> order = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < n; i++) if (i != from) order.add(i);
+        order.add(Math.max(0, Math.min(order.size(), to)), -1); // the carried icon's place
+        for (int slot = 0; slot < order.size() && slot < n; slot++) {
+            int child = order.get(slot);
+            if (child < 0) continue;
+            View v = getChildAt(child), there = getChildAt(slot);
+            v.animate().translationX(there.getLeft() - v.getLeft()).translationY(there.getTop() - v.getTop()).setDuration(Ui.ms(180)).start();
+        }
+    }
+
+    void unshift() {
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).animate().translationX(0).translationY(0).setDuration(Ui.ms(150)).start();
+    }
+
     void style(int s) {
         if (s == style) return;
         style = s;

@@ -44,6 +44,15 @@ final class HomeDrag implements View.OnDragListener {
     private LinearLayout targets;
     private GridPage from; // the arranged page it was picked up from
     private int edge;
+    private GridPage over; // the page an icon is being carried across
+    private int[] overCell;
+    private final Runnable hover = new Runnable() {
+        public void run() {
+            if (app != null && over != null && overCell != null) over.preview(app.key, overCell[0], overCell[1]);
+            if (app != null && over == null && clusterAt >= 0) previewCluster();
+        }
+    };
+    private int clusterAt = -1, clusterShown = -2;
     private final Runnable turn = new Runnable() {
         public void run() {
             if (app == null || edge == 0) return;
@@ -104,12 +113,61 @@ final class HomeDrag implements View.OnDragListener {
                 root.removeCallbacks(turn);
                 if (side != 0) root.postDelayed(turn, 600);
             }
+            carry(x, y);
             return;
         }
         if (Math.hypot(x - startX, y - startY) < ViewConfiguration.get(root.getContext()).getScaledTouchSlop() * 2) return;
         moved = true;
         host.dragMoved();
         showTargets();
+    }
+
+    /** Icons make room where the finger is, after a short pause so they don't jump about as it passes. */
+    private void carry(float x, float y) {
+        boolean overButtons = targets != null && y < targets.getBottom() + Ui.dp(root.getContext(), 12);
+        boolean overDock = y >= in(dock).top - Ui.dp(root.getContext(), 12) && !app.key.startsWith("dir:");
+        GridPage page = overButtons || overDock ? null : host.dragPage(x);
+        if (page != over) {
+            root.removeCallbacks(hover);
+            if (over != null) over.unpreview();
+            over = page;
+            overCell = null;
+        }
+        int hit = -1;
+        if (page != null) {
+            Rect g = in(page);
+            int[] cell = page.cellAt(x - g.left, y - g.top);
+            if (overCell == null || cell[0] != overCell[0] || cell[1] != overCell[1]) {
+                overCell = cell;
+                root.removeCallbacks(hover);
+                root.postDelayed(hover, 110);
+            }
+            if (clusterShown >= 0) { clusterShown = -2; cluster.unshift(); }
+            clusterAt = -1;
+            return;
+        }
+        clusterAt = -1;
+        if (!overButtons && !overDock && cluster.isShown() && cluster.style() != ClusterView.BUBBLES && !app.key.startsWith("dir:")) {
+            Rect c = in(cluster);
+            float cx = x - c.left, cy = y - c.top;
+            for (int i = 0; i < cluster.getChildCount(); i++) {
+                View cell = cluster.getChildAt(i);
+                if (cell.getVisibility() == View.VISIBLE && cx >= cell.getLeft() && cx <= cell.getRight() && cy >= cell.getTop() && cy <= cell.getBottom()) hit = i;
+            }
+        }
+        if (hit != clusterAt || hit != clusterShown) {
+            clusterAt = hit;
+            root.removeCallbacks(hover);
+            if (hit < 0) { if (clusterShown >= 0) { clusterShown = -2; cluster.unshift(); } }
+            else root.postDelayed(hover, 110);
+        }
+    }
+
+    /** The home icons slide to make room for the one being carried, as they will once it is dropped. */
+    private void previewCluster() {
+        int pos = source != null && source.getParent() == cluster ? cluster.indexOfChild(source) : -1;
+        clusterShown = clusterAt;
+        cluster.shift(pos, clusterAt);
     }
 
     private void showTargets() {
@@ -234,6 +292,13 @@ final class HomeDrag implements View.OnDragListener {
 
     void end() {
         if (app == null) return;
+        root.removeCallbacks(hover);
+        if (over != null) over.unpreview();
+        over = null;
+        overCell = null;
+        if (clusterShown >= -1) cluster.unshift();
+        clusterAt = -1;
+        clusterShown = -2;
         AppInfo a = app;
         View from = source;
         boolean dragged = moved;

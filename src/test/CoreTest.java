@@ -161,6 +161,16 @@ public class CoreTest {
         check(mo != null && mo[0].equals("20") && mo[1].equals("USD") && mo[2].equals("EUR") && Money.parse("5 kg to lb") == null && Money.parse("5 usd to usd") == null
                 && Money.parse("1,500 jpy in gbp")[0].equals("1500") && Math.abs(Money.rate("{\"amount\":1.0,\"rates\":{\"EUR\":0.9215}}", "EUR") - 0.9215) < 1e-9 && Money.rate("{}", "EUR") == 0
                 && Money.show(20, 0.92, "EUR").equals("18.40 EUR"), "currency");
+        java.util.List<Slots.Slot> pg = new java.util.ArrayList<Slots.Slot>();
+        for (String k : new String[] {"a", "b", "c", "d"}) pg.add(new Slots.Slot(k, pg.size(), 0)); // a b c d in a row, then a gap
+        pg.add(new Slots.Slot("f", 0, 1));
+        check(Slots.reflow(pg, "x", 1, 0, 5, 3) && Slots.at(pg, 1, 0).key.equals("x") && Slots.at(pg, 2, 0).key.equals("b")
+                && Slots.at(pg, 4, 0).key.equals("d") && Slots.at(pg, 0, 0).key.equals("a") && Slots.at(pg, 0, 1).key.equals("f"), "a new icon pushes the run along");
+        check(Slots.reflow(pg, "a", 3, 0, 5, 3) && Slots.at(pg, 3, 0).key.equals("a") && Slots.at(pg, 0, 0).key.equals("x")
+                && Slots.at(pg, 1, 0).key.equals("b") && Slots.at(pg, 2, 0).key.equals("c") && pg.size() == 6, "dragging forward closes the gap it left");
+        java.util.List<Slots.Slot> full = new java.util.ArrayList<Slots.Slot>();
+        for (int i = 0; i < 6; i++) full.add(new Slots.Slot("k" + i, i % 3, i / 3));
+        check(!Slots.reflow(full, "new", 0, 0, 3, 2) && full.size() == 6 && Slots.at(full, 0, 0).key.equals("k0"), "a full page is left alone");
         java.util.List<Grid.Box> room = new java.util.ArrayList<Grid.Box>();
         room.add(new Grid.Box(0, 0, 4, 13)); // a tall full-width widget at the top
         Grid.Box under = new Grid.Box(0, 10, 4, 10); // dropped partly on top of it

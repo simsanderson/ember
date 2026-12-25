@@ -2283,8 +2283,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             dockInfo.setGravity(Gravity.CENTER);
             dockInfo.setMaxLines(3);
             dockInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            dockInfo.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-            dockInfo.setBackground(Ui.ripple(Ui.glass(this, 18)));
+            dockInfo.setTextSize(13);
+            dockInfo.setLineSpacing(0, 0.95f);
+            dockInfo.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            dockInfo.setBackground(Ui.ripple(Ui.glass(this, 26))); // the same shape as the All apps button
             dockInfo.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     try {
@@ -2298,9 +2300,19 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     } catch (RuntimeException ignored) { }
                 }
             });
-            dock.addView(dockInfo, new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1.7f));
-            updateDockInfo();
         }
+        final boolean swapped = repo.prefs.getBoolean("dockAllLeft", false);
+        ImageView all = new ImageView(this);
+        all.setImageDrawable(new AllAppsIcon());
+        all.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        all.setContentDescription("All apps");
+        all.setBackground(Ui.ripple(Ui.glass(this, 26)));
+        all.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openDrawer(false); }
+        });
+        Ui.springy(all);
+        if (swapped) dockSlot(all);
+        else addDockInfo();
         for (String key : repo.dock()) {
             final AppInfo a = repo.get(key);
             if (a == null || hidden.contains(key) || placed >= most) continue;
@@ -2319,16 +2331,17 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             if (second != null) i.setOnTouchListener(new Swiper(second));
             dockSlot(i);
         }
-        ImageView all = new ImageView(this);
-        all.setImageDrawable(new AllAppsIcon());
-        all.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
-        all.setContentDescription("All apps");
-        all.setBackground(Ui.ripple(Ui.glass(this, 26)));
-        all.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openDrawer(false); }
-        });
-        Ui.springy(all);
-        dockSlot(all);
+        if (swapped) addDockInfo();
+        else dockSlot(all);
+    }
+
+    /** The dock's widget, when one is chosen, at the end the All apps button isn't. */
+    private void addDockInfo() {
+        if (dockInfo == null) return;
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1.8f);
+        p.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        dock.addView(dockInfo, p);
+        updateDockInfo();
     }
 
     private void dockSlot(View v) {

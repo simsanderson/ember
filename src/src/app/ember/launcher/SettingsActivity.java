@@ -622,6 +622,19 @@ public final class SettingsActivity extends Activity {
             public void run() { history(); }
         });
         heading("FOLDING PHONE");
+        row("Fold starter layout", "Set up the open phone: two pages, taskbar, widgets. Do it with the phone open", null, new Runnable() {
+            public void run() {
+                if (!Layouts.open(SettingsActivity.this)) {
+                    Toast.makeText(SettingsActivity.this, "Open your phone first. This sets up the inner screen", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                History.keep(prefs, "before the Fold starter layout", true);
+                Layouts.starter(prefs);
+                restored = true; // rebuild home
+                Toast.makeText(SettingsActivity.this, "Done. Layout history can take it back", Toast.LENGTH_LONG).show();
+                draw();
+            }
+        });
         toggle("Loop around the screens", "Swipe past the last screen to come back to the first, and the other way", "wrapPages", false);
         toggle("Two pages side by side", "When the phone is open", "sideBySide", true);
         final boolean split = Layouts.separate(prefs);
@@ -635,20 +648,6 @@ public final class SettingsActivity extends Activity {
                             Toast.LENGTH_LONG).show();
                 } else Layouts.mirror(prefs);
                 restored = true; // rebuild home
-                draw();
-            }
-        });
-
-        row("Fold starter layout", "A ready-made home for the open phone: two pages side by side, a taskbar, six icons across and a first screen of weather, digest, focus timer and battery. The folded home stays as it is.", null, new Runnable() {
-            public void run() {
-                if (!Layouts.open(SettingsActivity.this)) {
-                    Toast.makeText(SettingsActivity.this, "Open your phone first. This sets up the inner screen", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                History.keep(prefs, "before the Fold starter layout", true);
-                Layouts.starter(prefs);
-                restored = true; // rebuild home
-                Toast.makeText(SettingsActivity.this, "Done. Layout history can take it back", Toast.LENGTH_LONG).show();
                 draw();
             }
         });

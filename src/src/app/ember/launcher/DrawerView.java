@@ -278,7 +278,81 @@ final class DrawerView extends LinearLayout {
         return box;
     }
 
+    // Carrying an app around the drawer: hold over Folders to see the folders, drop on one to move it there.
+    private boolean dragTiles;
+    private View dragLit;
+    private boolean overTab;
+    private final Runnable dragFolders = new Runnable() {
+        public void run() {
+            dragTiles = true;
+            openFolder = null;
+            spot = null;
+            filter();
+            rise(folderGrid);
+        }
+    };
+
+    private static boolean hit(View v, int sx, int sy) {
+        if (!v.isShown()) return false;
+        int[] l = new int[2];
+        v.getLocationOnScreen(l);
+        return sx >= l[0] && sx <= l[0] + v.getWidth() && sy >= l[1] && sy <= l[1] + v.getHeight();
+    }
+
+    private int tileAt(int sx, int sy) {
+        if (!folderGrid.isShown()) return -1;
+        for (int i = 0; i < folderGrid.getChildCount(); i++) {
+            if (hit(folderGrid.getChildAt(i), sx, sy)) return folderGrid.getFirstVisiblePosition() + i;
+        }
+        return -1;
+    }
+
+    void dragOver(int sx, int sy) {
+        boolean tab = tabs.isShown() && !folderGrid.isShown() && hit(foldersTab, sx, sy);
+        if (tab != overTab) {
+            overTab = tab;
+            removeCallbacks(dragFolders);
+            if (tab) postDelayed(dragFolders, 500);
+        }
+        int i = tileAt(sx, sy);
+        View now = i < 0 ? null : folderGrid.getChildAt(i - folderGrid.getFirstVisiblePosition());
+        if (now != dragLit) {
+            if (dragLit != null) dragLit.animate().scaleX(1).scaleY(1).setDuration(120).start();
+            dragLit = now;
+            if (now != null) now.animate().scaleX(1.12f).scaleY(1.12f).setDuration(120).start();
+        }
+    }
+
+    boolean dragDrop(final AppInfo a, int sx, int sy) {
+        int i = tileAt(sx, sy);
+        if (i < 0) return false;
+        if (i >= folderNames.size()) { // the last tile makes a new folder, and the app goes into it
+            Picker.ask(activity(), "Name the folder", "", new Picker.Text() {
+                public void entered(String name) {
+                    repo.setFolder(a, repo.createFolder(name));
+                    filter();
+                    if (changed != null) changed.run();
+                }
+            });
+            return true;
+        }
+        String id = folderNames.get(i);
+        if (id.equals("New")) return false;
+        repo.setFolder(a, id);
+        android.widget.Toast.makeText(getContext(), "Moved " + a.label + " to " + repo.folderName(id), android.widget.Toast.LENGTH_SHORT).show();
+        if (changed != null) changed.run();
+        return true;
+    }
+
+    void dragEnd() {
+        removeCallbacks(dragFolders);
+        overTab = false;
+        if (dragLit != null) { dragLit.setScaleX(1); dragLit.setScaleY(1); dragLit = null; }
+        if (dragTiles) { dragTiles = false; filter(); }
+    }
+
     private int mode() {
+        if (dragTiles) return TILES;
         return repo.prefs.getInt("drawerView", repo.prefs.getBoolean("drawerFolders", true) ? TILES : ALL);
     }
 

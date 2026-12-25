@@ -23,7 +23,11 @@ final class HomeDrag implements View.OnDragListener {
         void dragRemoving(AppInfo a);           // about to take it off home or the dock
         void dragInfo(AppInfo a);
         void dragUninstall(AppInfo a);
-        void dragFolder(AppInfo a);             // dropped on Folder: pick which one, or make a new one
+        void dragFolder(AppInfo a);
+        boolean dragInDrawer();                 // the drawer is open: leave it open, so the app can go to one of its folders
+        void dragDrawerOver(int screenX, int screenY);
+        boolean dragDrawerDrop(AppInfo a, int screenX, int screenY);
+        void dragDrawerEnd();             // dropped on Folder: pick which one, or make a new one
         GridPage dragPage(float x);             // the arranged page under the finger, or null
         void dragTurn(int by);                  // held at an edge
         void dragToPage(AppInfo a, GridPage from, GridPage to, int col, int row);
@@ -57,6 +61,19 @@ final class HomeDrag implements View.OnDragListener {
             if (app != null && over == null && clusterAt >= 0) previewCluster();
         }
     };
+    private boolean inDrawer, lowNow;
+    private TextView hint;
+    private final Runnable toHome = new Runnable() {
+        public void run() {
+            if (app == null || !inDrawer) return;
+            inDrawer = false; // carried down to the bottom: on to the home screen
+            if (hint != null) root.removeView(hint);
+            hint = null;
+            host.dragDrawerEnd();
+            host.dragMoved();
+            showTargets();
+        }
+    };
     private int clusterAt = -1, clusterShown = -2;
     private final Runnable turn = new Runnable() {
         public void run() {
@@ -78,6 +95,8 @@ final class HomeDrag implements View.OnDragListener {
     void start(final AppInfo a, View from) {
         heading[0] = 1;
         heading[1] = 0;
+        inDrawer = false;
+        lowNow = false;
         app = a;
         source = from;
         this.from = from.getParent() instanceof GridPage ? (GridPage) from.getParent() : null;
@@ -114,6 +133,19 @@ final class HomeDrag implements View.OnDragListener {
             startY = y;
         }
         if (moved) {
+            if (inDrawer) {
+                int[] at = new int[2];
+                root.getLocationOnScreen(at);
+                host.dragDrawerOver((int) x + at[0], (int) y + at[1]);
+                boolean low = y > root.getHeight() - Ui.dp(root.getContext(), 120);
+                if (low != lowNow) {
+                    lowNow = low;
+                    root.removeCallbacks(toHome);
+                    if (low) root.postDelayed(toHome, 600);
+                    if (hint != null) hint.setAlpha(low ? 1 : 0.75f);
+                }
+                return;
+            }
             int side = x < Ui.dp(root.getContext(), 24) ? -1 : x > root.getWidth() - Ui.dp(root.getContext(), 24) ? 1 : 0;
             if (side != edge) {
                 edge = side;
@@ -125,6 +157,17 @@ final class HomeDrag implements View.OnDragListener {
         }
         if (Math.hypot(x - startX, y - startY) < ViewConfiguration.get(root.getContext()).getScaledTouchSlop() * 2) return;
         moved = true;
+        if (host.dragInDrawer()) { // stay in the drawer: folders are right there to drop on
+            inDrawer = true;
+            hint = Ui.text(root.getContext(), "Hold here to go to your home screen", 14, Ui.INK);
+            hint.setGravity(Gravity.CENTER);
+            hint.setAlpha(0.75f);
+            hint.setBackground(Ui.round(root.getContext(), 0xF02A2440, 24));
+            FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, Ui.dp(root.getContext(), 52), Gravity.BOTTOM);
+            hp.setMargins(Ui.dp(root.getContext(), 24), 0, Ui.dp(root.getContext(), 24), Ui.dp(root.getContext(), 28));
+            root.addView(hint, hp);
+            return;
+        }
         host.dragMoved();
         showTargets();
     }
@@ -220,6 +263,12 @@ final class HomeDrag implements View.OnDragListener {
     }
 
     void drop(float x, float y) {
+        if (inDrawer) {
+            int[] at = new int[2];
+            root.getLocationOnScreen(at);
+            host.dragDrawerDrop(app, (int) x + at[0], (int) y + at[1]);
+            return;
+        }
         if (targets != null && y < targets.getBottom() + Ui.dp(root.getContext(), 12)) {
             for (int i = 0; i < targets.getChildCount(); i++) {
                 View t = targets.getChildAt(i);
@@ -320,6 +369,11 @@ final class HomeDrag implements View.OnDragListener {
         if (clusterShown >= -1) cluster.unshift();
         clusterAt = -1;
         clusterShown = -2;
+        root.removeCallbacks(toHome);
+        if (hint != null) root.removeView(hint);
+        hint = null;
+        inDrawer = false;
+        host.dragDrawerEnd();
         AppInfo a = app;
         View from = source;
         boolean dragged = moved;

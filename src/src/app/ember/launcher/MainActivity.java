@@ -281,6 +281,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             public void dragInfo(AppInfo a) { appInfo(a); }
             public void dragUninstall(AppInfo a) { uninstall(a); }
             public void dragFolder(AppInfo a) { chooseFolder(a); }
+            public boolean dragInDrawer() { return drawerOpen; }
+            public void dragDrawerOver(int x, int y) { drawer.dragOver(x, y); }
+            public boolean dragDrawerDrop(AppInfo a, int x, int y) { return drawer.dragDrop(a, x, y); }
+            public void dragDrawerEnd() { drawer.dragEnd(); }
         });
 
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {

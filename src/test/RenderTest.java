@@ -1410,6 +1410,9 @@ public class RenderTest {
         View anywhere = cluster;
         drag.start(map.get("Sermons"), anywhere);
         drag.move(500, 500); drag.move(500, 900); settle();
+        assertTrue("the drawer stays open so its folders can be dropped on", (Boolean) get(act, "drawerOpen"));
+        assertNotNull(find(root, "Hold here to go to your home screen"));
+        ((Runnable) get(drag, "toHome")).run(); settle(); // held at the bottom: on to the home screen
         assertFalse((Boolean) get(act, "drawerOpen"));
         shot(act.getWindow().getDecorView(), "z1-dragging");
         float[] second = mid(root, cluster.getChildAt(1));

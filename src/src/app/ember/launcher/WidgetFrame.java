@@ -264,6 +264,7 @@ final class WidgetFrame extends FrameLayout {
                 .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).withEndAction(new Runnable() {
             public void run() { if (editing) wiggle(true); }
         }).start();
+        ((Shelf) getParent()).tidy();
         host.changed(this);
     }
 

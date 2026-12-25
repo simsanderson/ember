@@ -171,6 +171,19 @@ public class CoreTest {
         java.util.List<Slots.Slot> full = new java.util.ArrayList<Slots.Slot>();
         for (int i = 0; i < 6; i++) full.add(new Slots.Slot("k" + i, i % 3, i / 3));
         check(!Slots.reflow(full, "new", 0, 0, 3, 2) && full.size() == 6 && Slots.at(full, 0, 0).key.equals("k0"), "a full page is left alone");
+        java.util.List<Slots.Slot> sw = new java.util.ArrayList<Slots.Slot>();
+        sw.add(new Slots.Slot("a", 0, 0));
+        sw.add(new Slots.Slot("b", 1, 0));
+        check(Slots.room(sw, "a", 1, 0, 4, 2, Slots.SWAP, 1, 0) && Slots.at(sw, 1, 0).key.equals("a") && Slots.at(sw, 0, 0).key.equals("b"), "swap trades places");
+        java.util.List<Slots.Slot> pu = new java.util.ArrayList<Slots.Slot>();
+        for (String k : new String[] {"a", "b", "c"}) pu.add(new Slots.Slot(k, pu.size(), 1)); // a b c across the middle row of 4x3
+        check(Slots.push(pu, "x", 1, 1, 4, 3, 1, 0) && Slots.at(pu, 1, 1).key.equals("x") && Slots.at(pu, 2, 1).key.equals("b")
+                && Slots.at(pu, 3, 1).key.equals("c") && Slots.at(pu, 0, 1).key.equals("a"), "pushing sends a line on ahead");
+        java.util.List<Slots.Slot> wall = new java.util.ArrayList<Slots.Slot>();
+        for (String k : new String[] {"a", "b", "c", "d"}) wall.add(new Slots.Slot(k, wall.size(), 0)); // a full top row
+        check(Slots.push(wall, "x", 3, 0, 4, 2, 1, 0) && Slots.at(wall, 3, 0).key.equals("x") && Slots.at(wall, 2, 0).key.equals("c")
+                && Slots.at(wall, 1, 0).key.equals("b") && Slots.at(wall, 0, 0).key.equals("a") && Slots.at(wall, 3, 1) != null
+                && Slots.at(wall, 3, 1).key.equals("d"), "pushing into a wall goes the other way or down");
         java.util.List<Grid.Box> room = new java.util.ArrayList<Grid.Box>();
         room.add(new Grid.Box(0, 0, 4, 13)); // a tall full-width widget at the top
         Grid.Box under = new Grid.Box(0, 10, 4, 10); // dropped partly on top of it

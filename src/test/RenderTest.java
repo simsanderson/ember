@@ -384,10 +384,13 @@ public class RenderTest {
         second.removeAllViews();
         second.addView(greedy, new android.widget.FrameLayout.LayoutParams(-1, -1));
         settle();
+        first.height = 60; second.height = 60; third.height = 60; // small enough to leave room on the page
+        shelf.requestLayout();
+        settle();
         a = centre(second);
         int col = second.col;
         row = second.row;
-        holdAndDrag(a[0], a[1], a[0], a[1] + 200 * d, true);
+        holdAndDrag(a[0], a[1], a[0], a[1] + 70 * d, true);
         settle();
         assertTrue("greedy widget still moves", second.row > row);
         assertEquals("and is put down", 0f, second.getTranslationY(), 0.5f);

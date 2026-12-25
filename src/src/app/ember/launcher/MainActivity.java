@@ -252,10 +252,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 if (from != null && from.index != to.index) {
                     List<Slots.Slot> old = slots(from.index);
                     Slots.Slot gone = Slots.of(old, a.key);
-                    if (!Slots.reflow(target, a.key, col, row, to.columns, to.rows())) return;
+                    if (!Slots.room(target, a.key, col, row, to.columns, to.rows(), repo.prefs.getInt("makeRoom", 0), HomeDrag.heading[0], HomeDrag.heading[1])) return;
                     if (gone != null) old.remove(gone);
                     save(from.index, old);
-                } else if (!Slots.reflow(target, a.key, col, row, to.columns, to.rows())) {
+                } else if (!Slots.room(target, a.key, col, row, to.columns, to.rows(), repo.prefs.getInt("makeRoom", 0), HomeDrag.heading[0], HomeDrag.heading[1])) {
                     Toast.makeText(MainActivity.this, "That page is full", Toast.LENGTH_SHORT).show();
                     return;
                 }

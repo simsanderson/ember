@@ -636,6 +636,7 @@ public final class SettingsActivity extends Activity {
             }
         });
         toggle("Loop around the screens", "Swipe past the last screen to come back to the first, and the other way", "wrapPages", false);
+        cycle("Dropping an icon on another", "makeRoom", 0, new String[] {"Swaps them", "Pushes it away", "Shifts the row along"}, new int[] {0, 1, 2});
         toggle("Two pages side by side", "When the phone is open", "sideBySide", true);
         final boolean split = Layouts.separate(prefs);
         row("Folded and open layouts", split ? "Each screen keeps its own home, dock, pages and widgets. You're editing the "

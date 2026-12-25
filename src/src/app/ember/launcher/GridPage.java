@@ -57,7 +57,7 @@ final class GridPage extends ViewGroup {
      * What Android's own launcher does: first a hint, the icons that will have to move lean a little way towards where
      * they are going; and only if the finger stays, `full` is true and they actually go.
      */
-    void preview(String key, int col, int row, boolean full) {
+    void preview(String key, int col, int row, boolean full, int mode, int headX, int headY) {
         List<Slots.Slot> now = new ArrayList<Slots.Slot>();
         for (int i = 1; i < getChildCount(); i++) {
             Object tag = getChildAt(i).getTag();
@@ -68,7 +68,7 @@ final class GridPage extends ViewGroup {
         boolean inside = onto != null && onto.key.startsWith("dir:") && !key.startsWith("dir:");
         List<Slots.Slot> then = new ArrayList<Slots.Slot>();
         for (Slots.Slot s : now) then.add(new Slots.Slot(s.key, s.col, s.row));
-        boolean room = inside || Slots.reflow(then, key, col, row, columns, rows());
+        boolean room = inside || Slots.room(then, key, col, row, columns, rows(), mode, headX, headY);
         ghostCol = col;
         ghostRow = row;
         int cw = (getWidth() - getPaddingLeft() - getPaddingRight()) / Math.max(1, columns), ch = cellHeight();

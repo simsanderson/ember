@@ -47,6 +47,71 @@ final class Slots {
         return null;
     }
 
+    static final int SWAP = 0, PUSH = 1, SHIFT = 2;
+
+    /** Making room: swap places, push away, or shift along the row. dx, dy is the way the finger is moving. */
+    static boolean room(List<Slot> slots, String key, int col, int row, int cols, int rows, int mode, int dx, int dy) {
+        return mode == PUSH ? push(slots, key, col, row, cols, rows, dx, dy)
+                : mode == SHIFT ? reflow(slots, key, col, row, cols, rows) : put(slots, key, col, row, cols, rows);
+    }
+
+    /**
+     * Puts an icon in a place the way Android's own launcher does: the icon there is pushed on in the direction the
+     * finger is moving, taking with it the icons in a line in front of it, until there is a gap. If that way is blocked
+     * it tries the opposite way, then sideways, and last of all sends the icon to the nearest empty place.
+     * False, with nothing changed, when the page is full.
+     */
+    static boolean push(List<Slot> slots, String key, int col, int row, int cols, int rows, int dx, int dy) {
+        col = Math.max(0, Math.min(cols - 1, col));
+        row = Math.max(0, Math.min(rows - 1, row));
+        Slot mine = of(slots, key);
+        if (mine != null) slots.remove(mine);
+        java.util.Map<Integer, Slot> at = new java.util.HashMap<Integer, Slot>();
+        for (Slot s : slots) if (s.col >= 0 && s.col < cols && s.row >= 0 && s.row < rows) at.put(s.row * cols + s.col, s);
+        boolean done = !at.containsKey(row * cols + col);
+        if (dx == 0 && dy == 0) dx = 1;
+        if (dx != 0 && dy != 0) { // a diagonal: the stronger part first
+            if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
+        }
+        int[][] ways = {{dx, dy}, {-dx, -dy}, {dy, dx}, {-dy, -dx}};
+        for (int w = 0; w < ways.length && !done; w++) {
+            int sx = ways[w][0], sy = ways[w][1], c = col, r = row;
+            while (c >= 0 && c < cols && r >= 0 && r < rows && at.containsKey(r * cols + c)) { c += sx; r += sy; }
+            if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+            for (int pc = c - sx, pr = r - sy; ; pc -= sx, pr -= sy) { // each one in the line steps into the one ahead
+                Slot s = at.get(pr * cols + pc);
+                s.col = pc + sx;
+                s.row = pr + sy;
+                if (pc == col && pr == row) break;
+            }
+            done = true;
+        }
+        if (!done) { // the nearest empty place for whoever is in the way
+            Slot there = at.get(row * cols + col);
+            int best = -1;
+            double near = 1e9;
+            for (int i = 0; i < cols * rows; i++) {
+                if (at.containsKey(i)) continue;
+                double d = Math.hypot(i % cols - col, i / cols - row);
+                if (d < near) { near = d; best = i; }
+            }
+            if (best >= 0 && there != null) {
+                there.col = best % cols;
+                there.row = best / cols;
+                done = true;
+            }
+        }
+        if (!done) {
+            if (mine != null) slots.add(mine);
+            return false;
+        }
+        if (mine == null) mine = new Slot(key, col, row);
+        mine.col = col;
+        mine.row = row;
+        slots.add(mine);
+        return true;
+    }
+
     /**
      * Puts an icon in a place the way a list takes an insert: what is there, and the run of icons after it, shift along by
      * one until there is a gap. Dragging forward on a page shifts them back instead, into the place the icon left.

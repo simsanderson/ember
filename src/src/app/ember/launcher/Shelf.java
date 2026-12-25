@@ -62,7 +62,49 @@ final class Shelf extends ViewGroup {
         invalidate();
     }
 
+    /** How many rows are in view on a widget screen, so nothing can be pushed below the page. Unlimited on home. */
+    private int limitRows() {
+        if (fit > 0 || !(getParent() instanceof android.widget.ScrollView) || ((View) getParent()).getHeight() <= 0) return Integer.MAX_VALUE;
+        int room = ((View) getParent()).getHeight() - getPaddingTop() - Ui.dp(getContext(), GAP_DP);
+        return Math.max(1, room / Ui.dp(getContext(), ROW_DP));
+    }
+
+    private boolean overflows() {
+        int limit = limitRows();
+        if (limit == Integer.MAX_VALUE) return false;
+        for (WidgetFrame f : order) if (f.getVisibility() != GONE && Math.max(0, f.row) + rows(f.height) > limit) return true;
+        return false;
+    }
+
+    private boolean tidying;
+    private int tidyTries;
+    /** Called when something was saved: what to remember after widgets were pulled back into view. */
+    Runnable tidied;
+
+    /** Widgets that reach below the page come back up into it, and one too tall for the page is cut down to fit. */
+    void tidy() {
+        int limit = limitRows();
+        if (limit == Integer.MAX_VALUE) return;
+        for (int pass = 0; pass < 4 && overflows(); pass++) {
+            for (WidgetFrame f : order) {
+                if (f.getVisibility() == GONE) continue;
+                int need = rows(f.height);
+                if (need > limit) f.height = Math.max(60, limit * ROW_DP - GAP_DP);
+                if (Math.max(0, f.row) + rows(f.height) > limit) f.row = Math.max(0, limit - rows(f.height));
+            }
+            settle(null);
+        }
+        requestLayout();
+    }
+
+    private int lastCol, lastRow, lastCols, lastHeight; // where the lifted one last fitted
+
     void dragStart(WidgetFrame f) {
+        tidyTries = 0;
+        lastCol = f.col;
+        lastRow = f.row;
+        lastCols = f.cols;
+        lastHeight = f.height;
         dragged = f;
         before.clear();
         for (WidgetFrame w : order) before.add(new int[] {w.row, w.col});
@@ -84,6 +126,19 @@ final class Shelf extends ViewGroup {
             dragged.row = mine.row;
         }
         settle(dragged);
+        if (dragged != null && overflows()) { // that would push something below the page: stay where it last fitted
+            for (int i = 0; i < order.size(); i++) if (order.get(i) != dragged) order.get(i).row = before.get(i)[0];
+            dragged.col = lastCol;
+            dragged.row = lastRow;
+            dragged.cols = lastCols;
+            dragged.height = lastHeight;
+            settle(dragged);
+        } else if (dragged != null) {
+            lastCol = dragged.col;
+            lastRow = dragged.row;
+            lastCols = dragged.cols;
+            lastHeight = dragged.height;
+        }
     }
 
     void dragEnd() {
@@ -139,6 +194,17 @@ final class Shelf extends ViewGroup {
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         arrange(r - l, true);
         for (WidgetFrame f : order) f.follow();
+        if (dragged == null && !tidying && tidyTries < 3 && overflows()) { // from an earlier version, or a smaller screen
+            tidying = true;
+            tidyTries++; // a few goes, never a loop
+            post(new Runnable() {
+                public void run() {
+                    tidying = false;
+                    tidy();
+                    if (tidied != null) tidied.run();
+                }
+            });
+        }
     }
 
     /** Shows where the lifted widget will land. */

@@ -97,6 +97,20 @@ final class Widgets implements WidgetFrame.Host {
     void screens(List<Shelf> all) {
         shelves.clear();
         shelves.addAll(all);
+        for (final Shelf s : all) {
+            s.tidied = new Runnable() {
+                public void run() { // widgets were pulled back into view: remember where they are
+                    for (WidgetFrame w : s.order) {
+                        Item i = item(w.id);
+                        if (i == null || w.getVisibility() == android.view.View.GONE) continue;
+                        i.col = w.col;
+                        i.row = w.row;
+                        i.height = w.height;
+                    }
+                    save();
+                }
+            };
+        }
     }
 
     int total(int page) {

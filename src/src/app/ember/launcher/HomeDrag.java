@@ -47,9 +47,12 @@ final class HomeDrag implements View.OnDragListener {
     private GridPage over; // the page an icon is being carried across
     private int[] overCell;
     private boolean overArmed;
+    /** Which way the finger last moved across the cells (column, row), for pushing icons on ahead of it. Dropping reads it too. */
+    static final int[] heading = {1, 0};
+    private int mode() { return repo.prefs.getInt("makeRoom", 0); }
     private final Runnable hover = new Runnable() {
         public void run() {
-            if (app != null && over != null && overCell != null) over.preview(app.key, overCell[0], overCell[1], true);
+            if (app != null && over != null && overCell != null) over.preview(app.key, overCell[0], overCell[1], true, mode(), heading[0], heading[1]);
             if (app != null && over == null && clusterAt >= 0) previewCluster();
         }
     };
@@ -72,6 +75,8 @@ final class HomeDrag implements View.OnDragListener {
     }
 
     void start(final AppInfo a, View from) {
+        heading[0] = 1;
+        heading[1] = 0;
         app = a;
         source = from;
         this.from = from.getParent() instanceof GridPage ? (GridPage) from.getParent() : null;
@@ -139,6 +144,11 @@ final class HomeDrag implements View.OnDragListener {
             Rect g = in(page);
             int[] cell = page.cellAt(x - g.left, y - g.top);
             boolean armed = !page.occupied(cell[0], cell[1]) || page.nearCentre(x - g.left, y - g.top, cell[0], cell[1]);
+            if (overCell != null && (cell[0] != overCell[0] || cell[1] != overCell[1])) { // the way the finger is going
+                int mx = cell[0] - overCell[0], my = cell[1] - overCell[1];
+                heading[0] = Math.abs(mx) >= Math.abs(my) ? Integer.signum(mx) : 0;
+                heading[1] = heading[0] == 0 ? Integer.signum(my) : 0;
+            }
             if (overCell == null || cell[0] != overCell[0] || cell[1] != overCell[1] || armed != overArmed) {
                 overCell = cell;
                 overArmed = armed;
@@ -146,7 +156,7 @@ final class HomeDrag implements View.OnDragListener {
                 if (!armed) {
                     page.unpreview(); // only passing across the edge of a cell: nothing moves
                 } else {
-                    page.preview(app.key, cell[0], cell[1], false); // lean now, make room if it stays
+                    page.preview(app.key, cell[0], cell[1], false, mode(), heading[0], heading[1]); // lean now, make room if it stays
                     root.postDelayed(hover, 450);
                 }
             }

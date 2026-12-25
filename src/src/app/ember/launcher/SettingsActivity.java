@@ -312,6 +312,31 @@ public final class SettingsActivity extends Activity {
         {"Candycons", "Bright and glossy"},
     };
 
+    /** Ready-made icon looks: shape and colours set together. */
+    private static final Object[][] STYLES = { // name, about, shape, black and white, ember
+        {"Original", "The apps' own colours in a squircle", 0, false, false},
+        {"Round", "The apps' own colours in circles", 1, false, false},
+        {"Soft square", "Own colours, rounded square tiles", 2, false, false},
+        {"Sharp", "Own colours, almost square tiles", 3, false, false},
+        {"Mono", "Black and white marks in squircles", 0, true, false},
+        {"Mono round", "Black and white marks in circles", 1, true, false},
+        {"Ember", "Warm orange marks in squircles", 0, true, true},
+        {"Ember round", "Warm orange marks in circles", 1, true, true},
+    };
+
+    private void iconStyles() {
+        Sheet s = new Sheet(this, "Icon style");
+        for (final Object[] st : STYLES) {
+            s.item(st[0] + " \u00B7 " + st[1], new Runnable() {
+                public void run() {
+                    prefs.edit().putInt("iconShape", (Integer) st[2]).putBoolean("emberIcons", (Boolean) st[4]).putInt("iconTint", 0).apply();
+                    restyle("monoIcons", st[3]);
+                }
+            });
+        }
+        s.show();
+    }
+
     private void findPacks() {
         Sheet s = new Sheet(this, "Icon packs to try");
         for (final String[] p : PACKS) {
@@ -410,6 +435,9 @@ public final class SettingsActivity extends Activity {
                 s.item("Find more icon packs\u2026", new Runnable() { public void run() { findPacks(); } });
                 s.show();
             }
+        });
+        row("Icon style", "Pick a ready-made look: shape and colours together", null, new Runnable() {
+            public void run() { iconStyles(); }
         });
         final int colours = !prefs.getBoolean("monoIcons", false) ? 0 : prefs.getBoolean("emberIcons", false) ? 2 : 1;
         row("Icon colours", "Tap to change", new String[] {"Original", "Black and white", "Ember"}[colours], new Runnable() {
@@ -1685,6 +1713,7 @@ public final class SettingsActivity extends Activity {
     /** Seeing files by name needs Android's "All files access" (a storage permission before Android 11). */
     private void filesRow() {
         final boolean wanted = prefs.getBoolean("files", false), allowed = FileSearch.allowed(this);
+        if (wanted && allowed) toggle("Recent files when search is empty", "The newest four files, above your recent apps", "recentFiles", true);
         row("Files", wanted && !allowed ? "Now allow Ember to access your files"
                 : "Find files by name. Needs access to all files.", wanted && allowed ? "On" : wanted ? "Waiting" : "Off", new Runnable() {
             public void run() {

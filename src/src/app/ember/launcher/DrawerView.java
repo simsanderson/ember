@@ -905,6 +905,28 @@ final class DrawerView extends LinearLayout {
                 public void run() { repo.prefs.edit().remove("recentSearches").apply(); filter(); }
             });
         }
+        if (repo.prefs.getBoolean("files", false) && repo.prefs.getBoolean("recentFiles", true) && FileSearch.allowed(getContext())) {
+            final LinearLayout fileBlock = group();
+            new Thread(new Runnable() {
+                public void run() {
+                    final List<FileSearch.Found> latest = FileSearch.recent(getContext(), 4);
+                    post(new Runnable() {
+                        public void run() {
+                            if (latest.isEmpty()) return;
+                            section(fileBlock, "Recent files");
+                            for (final FileSearch.Found d : latest) {
+                                extra(fileBlock, "\u25A4  " + d.name, new Runnable() {
+                                    public void run() {
+                                        open(new Intent(Intent.ACTION_VIEW).setDataAndType(d.uri, d.type)
+                                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            }).start();
+        }
         if (repo.prefs.getBoolean("aiNow", false)) {
             Brain.suggest(getContext(), repo);
             List<AppInfo> picked = Brain.suggested(repo);

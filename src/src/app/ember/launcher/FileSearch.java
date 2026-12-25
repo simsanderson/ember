@@ -36,6 +36,27 @@ final class FileSearch {
         return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
+    /** The newest files on the phone, without hidden folders and app caches. */
+    static List<Found> recent(Context c, int max) {
+        List<Found> out = new ArrayList<Found>();
+        Uri base = MediaStore.Files.getContentUri("external");
+        String[] cols = {"_id", "_display_name", "mime_type"};
+        try (Cursor r = c.getContentResolver().query(base, cols,
+                "mime_type IS NOT NULL AND _size > 0 AND _data NOT LIKE '%/.%' AND _data NOT LIKE '%/Android/%' AND _data NOT LIKE '%/thumbnails/%'",
+                null, "date_modified DESC")) {
+            while (r != null && r.moveToNext() && out.size() < max) {
+                Found f = new Found();
+                f.uri = ContentUris.withAppendedId(base, r.getLong(0));
+                f.name = r.getString(1);
+                f.type = r.getString(2);
+                if (f.name != null) out.add(f);
+            }
+        } catch (RuntimeException ignored) {
+            // No index, or access was withdrawn: just no file results.
+        }
+        return out;
+    }
+
     static List<Found> find(Context c, String q, int max) {
         List<Found> out = new ArrayList<Found>();
         Uri base = MediaStore.Files.getContentUri("external");

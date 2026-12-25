@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.17.0", "Two additions. Settings, Look, Icon style: eight ready-made icon looks that set shape and colours together, such as Round, Mono and Ember. And when file search is on, the search box shows your four newest files before you type anything (switch it off in Settings, Files)."},
         {"4.16.2", "New setting, Home screen, Glow behind icons: turn off the coloured halo behind the icons in the bubbles layout."},
         {"4.16.1", "The search box in the drawer now shows the Google icon too: tap it to search Google for what you typed. The what\u2019s new card on home is gone."},
         {"4.16.0", "The search bar on home now shows the Google icon. Tap the icon to search Google, or tap the rest of the bar to search your apps."},

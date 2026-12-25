@@ -74,6 +74,15 @@ final class Shelf extends ViewGroup {
         for (int i = 0; i < order.size(); i++) {
             if (order.get(i) != dragged) order.get(i).row = before.get(i)[0];
         }
+        if (dragged != null) { // the dragged one gives way to what it lands on, so nothing else is shoved about
+            List<Grid.Box> others = new ArrayList<Grid.Box>();
+            for (WidgetFrame f : order) {
+                if (f != dragged && f.getVisibility() != GONE) others.add(new Grid.Box(f.col, f.row, f.cols, rows(f.height)));
+            }
+            Grid.Box mine = new Grid.Box(dragged.col, dragged.row, dragged.cols, rows(dragged.height));
+            Grid.yield(others, mine);
+            dragged.row = mine.row;
+        }
         settle(dragged);
     }
 

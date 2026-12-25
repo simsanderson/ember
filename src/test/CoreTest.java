@@ -161,6 +161,13 @@ public class CoreTest {
         check(mo != null && mo[0].equals("20") && mo[1].equals("USD") && mo[2].equals("EUR") && Money.parse("5 kg to lb") == null && Money.parse("5 usd to usd") == null
                 && Money.parse("1,500 jpy in gbp")[0].equals("1500") && Math.abs(Money.rate("{\"amount\":1.0,\"rates\":{\"EUR\":0.9215}}", "EUR") - 0.9215) < 1e-9 && Money.rate("{}", "EUR") == 0
                 && Money.show(20, 0.92, "EUR").equals("18.40 EUR"), "currency");
+        java.util.List<Grid.Box> room = new java.util.ArrayList<Grid.Box>();
+        room.add(new Grid.Box(0, 0, 4, 13)); // a tall full-width widget at the top
+        Grid.Box under = new Grid.Box(0, 10, 4, 10); // dropped partly on top of it
+        Grid.yield(room, under);
+        Grid.Box clear = new Grid.Box(0, 20, 4, 10);
+        Grid.yield(room, clear);
+        check(under.row == 13 && clear.row == 20 && room.get(0).row == 0, "a dragged widget gives way instead of shoving");
         Shake sh = new Shake();
         boolean shook = false;
         for (int i = 0; i < 6; i++) shook |= sh.feed(1000 + i * 200L, 0, 0, 30); // six hard jolts, 200 ms apart

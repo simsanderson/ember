@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.19.2", "Moving widgets: the one you are dragging now gives way to the one it lands on, instead of pushing the others down the page. Drop a widget just under another and it sits right under it."},
         {"4.19.1", "Fold starter layout moved to the top of Settings, Home screen, Folding phone, where it is easy to find."},
         {"4.19.0", "Several additions. Shortcuts that apps ask to put on home, such as a website installed from Chrome, now appear as tiles on your first screen. Settings, Folding phone, Fold starter layout: a ready-made home for the open phone with two pages side by side, a taskbar and a first screen of weather, digest, focus timer and battery, kept apart from the folded home. Hold an apps-only screen for Icons across, to give that screen its own number of columns. Gestures has Shake the phone. Dock widget has Sunrise and sunset. In search, type stopwatch for a stopwatch with laps, or qr to open the camera for a QR code."},
         {"4.18.1", "Fixes installing from Chrome while Ember is your home app. Chrome's Install app and Add to Home screen ask the home app to confirm a shortcut, and Ember never answered, so the install failed until you switched back to One UI. Ember now accepts them, and the shortcut can be found by searching."},

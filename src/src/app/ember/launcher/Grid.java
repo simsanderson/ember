@@ -17,6 +17,28 @@ final class Grid {
         }
     }
 
+    /**
+     * The widget being dragged gives way instead of shoving the others: if it lands on something it moves to the
+     * nearest free row in its column, just above or just below. The others keep their places.
+     */
+    static void yield(List<Box> others, Box d) {
+        if (!hitsAny(others, d)) return;
+        int best = -1;
+        for (Box o : others) {
+            if (o.row < 0) continue;
+            for (int r : new int[] {o.row + o.rows, o.row - d.rows}) {
+                if (r < 0 || hitsAny(others, new Box(d.col, r, d.cols, d.rows))) continue;
+                if (best < 0 || Math.abs(r - d.row) < Math.abs(best - d.row)) best = r;
+            }
+        }
+        if (best >= 0) d.row = best;
+    }
+
+    private static boolean hitsAny(List<Box> others, Box d) {
+        for (Box o : others) if (o.row >= 0 && d.hits(o)) return true;
+        return false;
+    }
+
     /** The fixed box stays put; anything it (or a pushed box) covers moves down. Row -1 means "at the bottom". */
     static void settle(List<Box> boxes, Box fixed) {
         List<Box> rest = new ArrayList<Box>(boxes);

@@ -45,6 +45,15 @@ final class ClusterView extends ViewGroup {
     static final String[] STYLES = {"Grid", "List", "Bubbles"};
     private int style = GRID;
 
+    private boolean glow = true;
+
+    /** The coloured halo behind each icon in the bubbles layout. */
+    void glow(boolean on) {
+        if (on == glow) return;
+        glow = on;
+        invalidate();
+    }
+
     void style(int s) {
         if (s == style) return;
         style = s;
@@ -178,7 +187,7 @@ final class ClusterView extends ViewGroup {
     }
 
     @Override protected void onDraw(Canvas c) {
-        if (spots == null || style != BUBBLES) return;
+        if (spots == null || style != BUBBLES || !glow) return;
         for (int i = 0; i < spots.length && i < colors.length; i++) {
             float r = spots[i][2] * 1.25f;
             if (r <= 0) continue;

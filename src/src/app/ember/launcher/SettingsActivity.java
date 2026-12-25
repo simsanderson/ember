@@ -572,6 +572,7 @@ public final class SettingsActivity extends Activity {
                 draw();
             }
         });
+        if (style == ClusterView.BUBBLES) toggle("Glow behind icons", "The soft coloured halo in the bubbles layout", "bubbleGlow", true);
         final int count = prefs.getInt("count", Ui.appsOnHome());
         row("Apps on home", "Tap to change. A short screen may fit fewer.", String.valueOf(count), new Runnable() {
             public void run() {

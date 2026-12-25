@@ -1996,6 +1996,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     public void run() {
                         if (isDestroyed()) return;
                         cluster.style(repo.prefs.getInt("homeStyle", ClusterView.GRID));
+                        cluster.glow(repo.prefs.getBoolean("bubbleGlow", true));
                         cluster.columns = repo.prefs.getInt("columns", Ui.columns() + (builtOpen && pager.span == 1 ? 2 : 0));
                         StringBuilder swipes = new StringBuilder();
                         for (AppInfo a : top) {

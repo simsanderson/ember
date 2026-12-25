@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.16.2", "New setting, Home screen, Glow behind icons: turn off the coloured halo behind the icons in the bubbles layout."},
         {"4.16.1", "The search box in the drawer now shows the Google icon too: tap it to search Google for what you typed. The what\u2019s new card on home is gone."},
         {"4.16.0", "The search bar on home now shows the Google icon. Tap the icon to search Google, or tap the rest of the bar to search your apps."},
         {"4.15.1", "After an update Ember now comes back to the front by itself instead of leaving you on the stock launcher. Portrait nature now picks pictures at random instead of going through the list in order."},

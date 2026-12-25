@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.23.4", "Widget sizes no longer get reset. Home used to shrink a widget it thought was too tall for the screen, for example after coming back from an app or folding the phone, and kept the smaller size. Now only you resize a widget."},
         {"4.23.3", "The dock widget now has the same rounded shape and spacing as the All apps button, and a little more room. New switch in Settings, Dock: All apps button on the left, which swaps sides with the widget."},
         {"4.23.2", "The \u201cThis screen is empty\u201d text is gone from blank screens."},
         {"4.23.1", "Dragging an app in the drawer no longer throws you to the home screen. The drawer stays open: hold over Folders to bring up the folder list, then drop the app on a folder, or on the last tile to make a new one. To take it to home instead, carry it to the bottom of the screen and hold until home appears, then drop it on a screen, a home folder, the dock or a target."},

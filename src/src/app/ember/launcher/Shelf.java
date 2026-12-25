@@ -209,17 +209,8 @@ final class Shelf extends ViewGroup {
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         arrange(r - l, true);
         for (WidgetFrame f : order) f.follow();
-        if (dragged == null && !tidying && tidyTries < 3 && overflows()) { // from an earlier version, or a smaller screen
-            tidying = true;
-            tidyTries++; // a few goes, never a loop
-            post(new Runnable() {
-                public void run() {
-                    tidying = false;
-                    tidy();
-                    if (tidied != null) tidied.run();
-                }
-            });
-        }
+        // Sizes are only ever changed by you. A layout pass on a briefly shorter screen (returning from an app,
+        // folding, system bars moving) used to cut widgets down and save the smaller size for good.
     }
 
     /** Shows where the lifted widget will land. */

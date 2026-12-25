@@ -23,6 +23,7 @@ final class HomeDrag implements View.OnDragListener {
         void dragRemoving(AppInfo a);           // about to take it off home or the dock
         void dragInfo(AppInfo a);
         void dragUninstall(AppInfo a);
+        void dragFolder(AppInfo a);             // dropped on Folder: pick which one, or make a new one
         GridPage dragPage(float x);             // the arranged page under the finger, or null
         void dragTurn(int by);                  // held at an edge
         void dragToPage(AppInfo a, GridPage from, GridPage to, int col, int row);
@@ -30,7 +31,7 @@ final class HomeDrag implements View.OnDragListener {
     }
 
     static final int DOCK = 5;
-    private static final String REMOVE = "Remove", INFO = "App info", UNINSTALL = "Uninstall";
+    private static final String REMOVE = "Remove", INFO = "App info", UNINSTALL = "Uninstall", FOLDER = "Folder";
 
     private final FrameLayout root;
     private final ClusterView cluster;
@@ -192,6 +193,7 @@ final class HomeDrag implements View.OnDragListener {
         List<String> names = new ArrayList<String>();
         if (repo.homePins().contains(app.key) || repo.dock().contains(app.key) || source.getParent() == cluster || from != null) names.add(REMOVE);
         if (app.inside == null) {
+            if (!app.key.startsWith("dir:") && !app.key.startsWith("folder:")) names.add(FOLDER);
             names.add(INFO);
             if (app.user.equals(android.os.Process.myUserHandle())) names.add(UNINSTALL);
         }
@@ -247,7 +249,8 @@ final class HomeDrag implements View.OnDragListener {
     }
 
     private void act(String what) {
-        if (what.equals(INFO)) host.dragInfo(app);
+        if (what.equals(FOLDER)) host.dragFolder(app);
+        else if (what.equals(INFO)) host.dragInfo(app);
         else if (what.equals(UNINSTALL)) host.dragUninstall(app);
         else remove();
     }

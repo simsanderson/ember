@@ -571,6 +571,8 @@ final class DrawerView extends LinearLayout {
         void folder(String id);
         void note(String text);
         void ask(String text);
+        void voiceNote();
+        void contact(String name, String lookup);
     }
     Runnable close;
     Runnable changed; // a folder was edited, so home may need redrawing
@@ -637,6 +639,13 @@ final class DrawerView extends LinearLayout {
 
         final String number = Commands.phone(typed);
         jobs(typed, number);
+        String said = q.toLowerCase(Locale.ROOT);
+        if (said.equals("voice note") || said.equals("dictate") || said.equals("speak a note") || said.equals("dictation")) {
+            section(extras, "Notes");
+            extra(extras, "Speak a note", new Runnable() {
+                public void run() { pin.voiceNote(); }
+            });
+        }
         String solved = number == null ? Calc.solve(q) : null; // 555-1234 is not a subtraction
         if (solved == null && number == null) solved = Answers.solve(q, java.time.LocalDate.now(), java.time.Instant.now(), DICE);
         final String answer = solved;
@@ -935,13 +944,18 @@ final class DrawerView extends LinearLayout {
     /** A contact on one line: the name, and Call and Text at the right. */
     private void contactRow(LinearLayout into, final String[] f) {
         final Context c = getContext();
-        if (firstExtra == null) firstExtra = new Runnable() {
-            public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
+        final Runnable sheet = new Runnable() {
+            public void run() {
+                ContactSheet.show((android.app.Activity) c, f[0], f[1], new Runnable() {
+                    public void run() { pin.contact(f[0], f[1]); }
+                });
+            }
         };
+        if (firstExtra == null) firstExtra = sheet;
         LinearLayout line = new LinearLayout(c);
         line.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = Ui.pill(c, "\u263A  " + f[0], new OnClickListener() {
-            public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
+            public void onClick(View v) { sheet.run(); }
         });
         name.setGravity(Gravity.CENTER_VERTICAL);
         name.setSingleLine(true);
@@ -1016,7 +1030,7 @@ final class DrawerView extends LinearLayout {
         return best;
     }
 
-    private static String numberOf(Context c, String contactId) {
+    static String numberOf(Context c, String contactId) {
         try (android.database.Cursor r = c.getContentResolver().query(
                 android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 new String[] {android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
@@ -1042,9 +1056,46 @@ final class DrawerView extends LinearLayout {
     }
 
     /** A block of results. Blocks keep their order even when slow ones arrive late. */
+    /** A link, number or address on the clipboard gets a button of its own, if that is switched on. */
+    private void copied() {
+        if (!repo.prefs.getBoolean("clipRow", false)) return;
+        final Context c = getContext();
+        String text = null;
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+            android.content.ClipData d = cm.getPrimaryClip();
+            if (d != null && d.getItemCount() > 0 && d.getItemAt(0).getText() != null) text = d.getItemAt(0).getText().toString().trim();
+        } catch (RuntimeException ignored) { }
+        if (text == null || text.isEmpty() || text.length() > 200) return;
+        final String t = text, number = Commands.phone(t), mail = Commands.email(t);
+        if (t.matches("(?i)https?://\\S+")) {
+            section(extras, "Copied");
+            row(extras, Ui.pill(c, "Open " + t.replaceFirst("(?i)https?://", ""), new OnClickListener() {
+                public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(t))); }
+            }));
+        } else if (number != null) {
+            section(extras, "Copied");
+            row(extras, Ui.pill(c, "Call " + t, new OnClickListener() {
+                public void onClick(View v) { open(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))); }
+            }));
+            row(extras, Ui.pill(c, "Text " + t, new OnClickListener() {
+                public void onClick(View v) { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))); }
+            }));
+        } else if (mail != null) {
+            section(extras, "Copied");
+            row(extras, Ui.pill(c, "Email " + t, new OnClickListener() {
+                public void onClick(View v) { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", mail, null))); }
+            }));
+        }
+    }
+
     /** Before anything is typed: switches, then what you used and installed lately. */
     private void idle() {
         extras.addView(quickRow(getContext()));
+        row(extras, Ui.pill(getContext(), "\u25CF  Speak a note", new OnClickListener() {
+            public void onClick(View v) { pin.voiceNote(); }
+        }));
+        copied();
         final List<String> searched = repo.prefs.getBoolean("recentOn", true) ? Recent.list(repo.prefs.getString("recentSearches", "")) : new ArrayList<String>();
         if (!searched.isEmpty()) {
             section(extras, "Recent searches");
@@ -1052,6 +1103,12 @@ final class DrawerView extends LinearLayout {
                 final String q = searched.get(i);
                 extra(extras, "\u21BA  " + q, new Runnable() {
                     public void run() { search.setText(q); search.setSelection(q.length()); }
+                }).setOnLongClickListener(new OnLongClickListener() {
+                    public boolean onLongClick(View v) { // hold one to forget just that search
+                        repo.prefs.edit().putString("recentSearches", Recent.remove(repo.prefs.getString("recentSearches", ""), q)).apply();
+                        filter();
+                        return true;
+                    }
                 });
             }
             extra(extras, "Clear recent searches", new Runnable() {

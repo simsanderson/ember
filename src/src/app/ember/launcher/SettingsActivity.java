@@ -19,7 +19,7 @@ import java.io.OutputStream;
 
 /** Everything adjustable, in one place. */
 public final class SettingsActivity extends Activity {
-    private static final int REQ_PHOTO = 7, REQ_SAVE = 8, REQ_LOAD = 9, REQ_TREE = 10, REQ_PEOPLE = 11;
+    private static final int REQ_PHOTO = 7, REQ_SAVE = 8, REQ_LOAD = 9, REQ_TREE = 10, REQ_PEOPLE = 11, REQ_VAULT = 12;
     static boolean restored;
     private AppRepo repo;
     private SharedPreferences prefs;
@@ -766,6 +766,10 @@ public final class SettingsActivity extends Activity {
         gestureRow("Double-tap", "doubleTapAction", prefs.getBoolean("doubleTap", false) ? "lock" : "none");
         gestureRow("Hold on empty space", "holdAction", "edit");
         gestureRow("Shake the phone", "shakeAction", "none");
+        gestureRow("Swipe in from the edge", "edgeAction", "none");
+        cycle("Edge swipe side", "edgeSide", 0, new String[] {"Right edge", "Left edge"}, new int[] {0, 1});
+        gestureRow("Two fingers swipe down", "twoDownAction", "none");
+        gestureRow("Two fingers swipe up", "twoUpAction", "none");
         apps("Apps in the quick panel", "panelApps", "Shown when a gesture opens the panel");
         heading("CLOCK AND DATE");
         gestureRow("Tap the clock", "clockTap", "alarms");
@@ -778,6 +782,23 @@ public final class SettingsActivity extends Activity {
         toggle("Phone settings", "Wi-Fi, Bluetooth, display and so on", "searchSettings", true);
         permission("Calendar events", "Finds event titles in the next three months. Read on this phone only", "searchEvents", android.Manifest.permission.READ_CALENDAR);
         toggle("App shortcuts", "Things apps offer, such as Compose or New event, found by the words you type", "searchShortcuts", true);
+        toggle("Offer what you copied", "A link, number or email address on the clipboard gets a button in search. Android may show a notice when Ember reads the clipboard", "clipRow", false);
+        row("Notes vault folder", "Notes you save, and spoken ones, also become Markdown files here. Pick an Obsidian vault folder",
+                Vault.ready(prefs) ? Vault.name(this, prefs) : "Off", new Runnable() {
+            public void run() {
+                Sheet s = new Sheet(SettingsActivity.this, "Notes vault folder");
+                s.item("Choose a folder\u2026", new Runnable() {
+                    public void run() {
+                        pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), REQ_VAULT);
+                    }
+                });
+                if (Vault.ready(prefs)) s.item("Stop saving to the vault", new Runnable() {
+                    public void run() { prefs.edit().remove("vaultUri").apply(); draw(); }
+                });
+                s.show();
+            }
+        });
         toggle("Web suggestions as you type", "Search ideas under what you type. Sends the words to duckduckgo.com", "webSuggest", false);
         permission("Places near me", "Shops and places whose names fit. Sends the words you type, and where you are to about a kilometre, to OpenStreetMap's Overpass service", "places", android.Manifest.permission.ACCESS_COARSE_LOCATION);
         toggle("Wikipedia answers", "A short summary under your search. Sends the words you type to wikipedia.org", "wiki", false);
@@ -1171,9 +1192,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private static final String[] ACTIONS = {"shade", "quick", "search", "drawer", "alarms", "calendar", "settings", "digest", "goal", "week",
-        "flashlight", "lock", "panel", "profile", "edit", "recent", "assistant", "camera", "none"};
+        "flashlight", "lock", "panel", "profile", "edit", "recent", "assistant", "camera", "voicenote", "none"};
     private static final String[] ACTION_NAMES = {"Notifications", "Quick settings", "Search", "All apps", "Alarms", "Calendar", "Ember settings",
-        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Recent apps", "Phone's assistant", "Camera", "Nothing"};
+        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Recent apps", "Phone's assistant", "Camera", "Speak a note", "Nothing"};
 
     /** Which screens are on show: tick the ones to keep. Home always stays. */
     private void screensShown() {
@@ -1922,6 +1943,17 @@ public final class SettingsActivity extends Activity {
                 }
             } catch (RuntimeException e) {
                 Toast.makeText(this, "Couldn't read that contact", Toast.LENGTH_SHORT).show();
+            }
+            draw();
+            return;
+        }
+        if (request == REQ_VAULT) {
+            try {
+                getContentResolver().takePersistableUriPermission(data.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                prefs.edit().putString("vaultUri", data.getData().toString()).apply();
+            } catch (SecurityException e) {
+                Toast.makeText(this, "That folder can't be kept. Pick another", Toast.LENGTH_LONG).show();
             }
             draw();
             return;

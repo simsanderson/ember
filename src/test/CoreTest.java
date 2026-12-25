@@ -187,6 +187,12 @@ public class CoreTest {
                 + "{\"type\":\"way\",\"center\":{\"lat\":30.268,\"lon\":-97.743},\"tags\":{\"name\":\"Near\",\"shop\":\"books\"}}]}", 30.2672, -97.7431, 5);
         check(nearby.size() == 2 && nearby.get(0).name.equals("Near") && nearby.get(0).meters < 200 && Places.far(350, false).equals("350 m") && Places.far(1200, false).equals("1.2 km")
                 && Places.far(1609, true).equals("1.0 mi"), "places are read and sorted by distance");
+        check(TwoFinger.swipe(4, -150, 1.0f, 100) == -1 && TwoFinger.swipe(0, 150, 1.1f, 100) == 1 && TwoFinger.swipe(0, 60, 1, 100) == 0
+                && TwoFinger.swipe(100, 120, 1, 100) == 0 && TwoFinger.swipe(0, 200, 0.5f, 100) == 0 && TwoFinger.swipe(0, 200, 1.6f, 100) == 0, "two-finger swipes are not pinches");
+        java.time.LocalDateTime when2 = java.time.LocalDateTime.of(2026, 12, 25, 13, 46);
+        check(VaultNote.fileName(when2, "Buy milk: eggs/bread?").equals("2026-12-25 1346 Buy milk eggs bread.md")
+                && VaultNote.fileName(when2, "   ").equals("2026-12-25 1346.md") && VaultNote.fileName(when2, "a very long thought that keeps going on and on without any end at all").length() < 60
+                && VaultNote.content(when2, "Hello ", "voice").equals("---\ncreated: 2026-12-25T13:46\nsource: Ember\ntags: [voice]\n---\n\nHello\n"), "vault notes are named and written");
         java.util.List<Grid.Box> pair = new java.util.ArrayList<Grid.Box>();
         pair.add(new Grid.Box(0, 10, 4, 6)); // a full-width widget lower down
         Grid.Box lifted = new Grid.Box(0, 11, 4, 5); // the one from the top, dropped on it

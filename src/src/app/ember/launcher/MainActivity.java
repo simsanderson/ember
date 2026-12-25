@@ -280,6 +280,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             public void dragRemoving(AppInfo a) { undoable(a.label); }
             public void dragInfo(AppInfo a) { appInfo(a); }
             public void dragUninstall(AppInfo a) { uninstall(a); }
+            public void dragFolder(AppInfo a) { chooseFolder(a); }
         });
 
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -317,9 +318,19 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         drawer.pin = new DrawerView.Pin() {
             public void ask(String text) { askEmber(text); }
             public void note(String text) {
+                keepNote(text, "note");
+                closeDrawer();
+            }
+
+            public void voiceNote() {
+                closeDrawer();
+                startVoiceNote();
+            }
+
+            public void contact(String name, String lookup) {
                 try {
-                    widgets.addCard(new org.json.JSONObject().put("type", "note").put("text", text).put("color", 0), 1);
-                    Toast.makeText(MainActivity.this, "Note saved", Toast.LENGTH_SHORT).show();
+                    widgets.addCard(new org.json.JSONObject().put("type", "contact").put("name", name).put("lookup", lookup), 1);
+                    Toast.makeText(MainActivity.this, name + " added to your first screen", Toast.LENGTH_SHORT).show();
                 } catch (org.json.JSONException e) {
                     throw new IllegalStateException(e);
                 }
@@ -1860,6 +1871,42 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         gesture(repo.prefs.getString("doubleTapAction", repo.prefs.getBoolean("doubleTap", false) ? "lock" : "none"));
     }
 
+    static final int REQ_VOICENOTE = 73;
+
+    /** Android's speech screen; what it hears is kept as a note. */
+    private void startVoiceNote() {
+        try {
+            startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say your note"), REQ_VOICENOTE);
+        } catch (RuntimeException e) {
+            Toast.makeText(this, "No speech recogniser on this phone", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** A note card on the first screen, and a Markdown file in the vault folder if one is chosen. */
+    private void keepNote(final String text, final String tag) {
+        try {
+            widgets.addCard(new org.json.JSONObject().put("type", "note").put("text", text).put("color", 0), 1);
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        if (!Vault.ready(repo.prefs)) {
+            Toast.makeText(this, "Note saved", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        worker.execute(new Runnable() {
+            public void run() {
+                final boolean ok = Vault.save(MainActivity.this, repo.prefs, text, tag);
+                main.post(new Runnable() {
+                    public void run() {
+                        Toast.makeText(MainActivity.this, ok ? "Note saved, and in your vault" : "Saved on home, but the vault folder didn't take it", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+    }
+
     private void gesture(String action) {
         if (action.equals("shade")) statusBar("expandNotificationsPanel");
         else if (action.equals("quick")) statusBar("expandSettingsPanel");
@@ -1869,6 +1916,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         else if (action.equals("recent")) recentPanel();
         else if (action.equals("profile")) switchProfile();
         else if (action.equals("drawer")) openDrawer(true);
+        else if (action.equals("voicenote")) startVoiceNote();
         else if (action.equals("assistant")) {
             try { start(new Intent(Intent.ACTION_ASSIST)); } catch (RuntimeException e) { start(new Intent(Intent.ACTION_VOICE_COMMAND)); }
         } else if (action.equals("camera")) start(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
@@ -2267,14 +2315,15 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             if (second != null) i.setOnTouchListener(new Swiper(second));
             dockSlot(i);
         }
-        TextView all = Ui.text(this, "\u2022\u2022\u2022\n\u2022\u2022\u2022", 13, Ui.INK);
-        all.setGravity(Gravity.CENTER);
-        all.setLineSpacing(0, 0.8f);
+        ImageView all = new ImageView(this);
+        all.setImageDrawable(new AllAppsIcon());
+        all.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
         all.setContentDescription("All apps");
-        all.setBackground(Ui.ripple(Ui.glass(this, 18)));
+        all.setBackground(Ui.ripple(Ui.glass(this, 26)));
         all.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openDrawer(false); }
         });
+        Ui.springy(all);
         dockSlot(all);
     }
 
@@ -2379,14 +2428,59 @@ public final class MainActivity extends Activity implements ClusterView.Listener
     private float pinched = 1;
     private boolean squeezing;
 
+    private boolean twoOn, edgeTry, edgeFired;
+    private float twoX0, twoY0, twoGap0, edgeX0;
+
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-        if (repo.prefs.getBoolean("pinchScreens", true) && !drawerOpen) {
+        final String twoUp = repo.prefs.getString("twoUpAction", "none"), twoDown = repo.prefs.getString("twoDownAction", "none");
+        final String edgeAct = repo.prefs.getString("edgeAction", "none");
+        if (!drawerOpen) {
+            int act = e.getActionMasked();
+            if (!twoUp.equals("none") || !twoDown.equals("none")) {
+                if (act == android.view.MotionEvent.ACTION_DOWN) twoOn = false;
+                if (act == android.view.MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2) {
+                    twoOn = true;
+                    twoX0 = (e.getX(0) + e.getX(1)) / 2;
+                    twoY0 = (e.getY(0) + e.getY(1)) / 2;
+                    twoGap0 = Math.max(1, (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)));
+                }
+                if (twoOn && (act == android.view.MotionEvent.ACTION_POINTER_UP || act == android.view.MotionEvent.ACTION_UP) && e.getPointerCount() >= 2) {
+                    twoOn = false;
+                    float gap = (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+                    int dir = TwoFinger.swipe((e.getX(0) + e.getX(1)) / 2 - twoX0, (e.getY(0) + e.getY(1)) / 2 - twoY0, gap / twoGap0, Ui.dp(this, 90));
+                    if (dir != 0) gesture(dir < 0 ? twoUp : twoDown);
+                }
+            }
+            if (!edgeAct.equals("none")) { // a swipe in from the screen edge, in the middle of its height
+                android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+                boolean left = repo.prefs.getInt("edgeSide", 0) == 1;
+                if (act == android.view.MotionEvent.ACTION_DOWN) {
+                    edgeFired = false;
+                    float x = e.getRawX(), y = e.getRawY();
+                    edgeTry = (left ? x < Ui.dp(this, 18) : x > m.widthPixels - Ui.dp(this, 18)) && y > m.heightPixels * 0.25f && y < m.heightPixels * 0.85f;
+                    edgeX0 = x;
+                } else if (act == android.view.MotionEvent.ACTION_MOVE && edgeTry && (left ? e.getRawX() - edgeX0 : edgeX0 - e.getRawX()) > Ui.dp(this, 36)) {
+                    edgeTry = false;
+                    edgeFired = true;
+                    android.view.MotionEvent off = android.view.MotionEvent.obtain(e);
+                    off.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(off);
+                    off.recycle();
+                    gesture(edgeAct);
+                }
+                if (edgeFired) {
+                    if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) edgeFired = false;
+                    return true;
+                }
+            }
+        }
+        if ((repo.prefs.getBoolean("pinchScreens", true) || !twoUp.equals("none") || !twoDown.equals("none")) && !drawerOpen) {
             if (pinch == null) {
                 pinch = new android.view.ScaleGestureDetector(this, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     @Override public boolean onScaleBegin(android.view.ScaleGestureDetector d) { pinched = 1; return true; }
                     @Override public boolean onScale(android.view.ScaleGestureDetector d) { pinched *= d.getScaleFactor(); return true; }
                     @Override public void onScaleEnd(android.view.ScaleGestureDetector d) {
-                        if (pinched < 0.75f && !drawerOpen) organize(); // zoom out to every screen
+                        if (pinched < 0.75f && !drawerOpen && repo.prefs.getBoolean("pinchScreens", true)) organize(); // zoom out to every screen
                     }
                 });
             }
@@ -2552,6 +2646,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                 if (docked) { undoable(a.label); undock(a.key); } else dockAdd(a.key);
             }
         });
+        s.tile(Glyph.FOLDER, "Folder", new Runnable() { public void run() { chooseFolder(a); } });
         s.tile(Glyph.EDIT, "Edit", new Runnable() { public void run() { editApp(a); } });
         if (a.installed != 0) s.tile(Glyph.TRASH, "Uninstall", new Runnable() { public void run() { uninstall(a); } });
         showMenu(s);
@@ -3688,6 +3783,15 @@ public final class MainActivity extends Activity implements ClusterView.Listener
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == REQ_HOME) return;
+        if (request == REQ_VOICENOTE) {
+            java.util.ArrayList<String> said = result == RESULT_OK && data != null
+                    ? data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
+            if (said != null && !said.isEmpty() && !said.get(0).trim().isEmpty()) {
+                String t = said.get(0).trim();
+                keepNote(Character.toUpperCase(t.charAt(0)) + t.substring(1), "voice");
+            }
+            return;
+        }
         if (request == DrawerView.REQ_VOICE) {
             java.util.ArrayList<String> said = result == RESULT_OK && data != null
                     ? data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;

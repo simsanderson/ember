@@ -364,7 +364,7 @@ final class Widgets implements WidgetFrame.Host {
         int id = repo.prefs.getInt("cardId", 0) - 1;
         repo.prefs.edit().putInt("cardId", id).putString("card:" + id, spec.toString()).apply();
         String type = spec.optString("type");
-        boolean tile = type.equals("app") || type.equals("dir") || type.equals("shortcut");
+        boolean tile = type.equals("app") || type.equals("dir") || type.equals("shortcut") || type.equals("contact");
         if (tile) { // one cell: the first free place, reading across then down, beside whatever is already there
             Item t = new Item(id, page, 84, 1);
             int rows = Shelf.rows(84);

@@ -28,7 +28,7 @@ aapt2 link -o build/base.apk -I /usr/lib/android-sdk/platforms/android-23/androi
   --manifest AndroidManifest.xml --java build/gen build/res.zip
 javac -nowarn -source 8 -target 8 -classpath libs/android-all.jar -d build/classes \
   $(find src build/gen -name '*.java')
-javac -nowarn -d build/test src/app/ember/launcher/{Ranker,Pack,Folders,Schedule,SystemSettings,Grid,SearchEngines,Weather,Calc,Plans,AiSort,Slots,Match,Commands,Screens,Museums,Tone,Hook,Recent,Quiet,Daily,Money,Nasa,Update,Answers,Weekly,Goal,Digest,Wiki,Hands,LookCode,Assist,MiniJson,GitUpdate,Tags,Feeds,Shake,Suggest,Places}.java test/CoreTest.java
+javac -nowarn -d build/test src/app/ember/launcher/{Ranker,Pack,Folders,Schedule,SystemSettings,Grid,SearchEngines,Weather,Calc,Plans,AiSort,Slots,Match,Commands,Screens,Museums,Tone,Hook,Recent,Quiet,Daily,Money,Nasa,Update,Answers,Weekly,Goal,Digest,Wiki,Hands,LookCode,Assist,MiniJson,GitUpdate,Tags,Feeds,Shake,Suggest,Places,TwoFinger,VaultNote}.java test/CoreTest.java
 java -cp build/test app.ember.launcher.CoreTest
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/classes
 (cd build && zip -qj base.apk classes.dex)

@@ -74,6 +74,15 @@ final class Cards {
                 pic.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { repo.launch(app, v); } });
                 box.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { repo.launch(app, v); } });
             }
+        } else if (type.equals("contact")) {
+            final String who = s.optString("name", "Contact"), lookup = s.optString("lookup");
+            label = who;
+            pic.setImageDrawable(ContactSheet.photo(a, who, lookup, size));
+            View.OnClickListener go = new View.OnClickListener() {
+                public void onClick(View v) { ContactSheet.show(a, who, lookup, null); }
+            };
+            pic.setOnClickListener(go);
+            box.setOnClickListener(go);
         } else if (type.equals("shortcut")) {
             label = s.optString("label", "Shortcut");
             try {
@@ -120,7 +129,7 @@ final class Cards {
     }
 
     View view(JSONObject s) {
-        if (s.optString("type").equals("app") || s.optString("type").equals("dir") || s.optString("type").equals("shortcut")) return tile(s);
+        if (s.optString("type").equals("app") || s.optString("type").equals("dir") || s.optString("type").equals("shortcut") || s.optString("type").equals("contact")) return tile(s);
         if (s.optString("type").equals("stack")) return stack(s);
         final Done keep = this.keep; // what this card saves to, kept even if the field is pointed elsewhere later
         LinearLayout box = new LinearLayout(a);
@@ -576,7 +585,7 @@ final class Cards {
 
     void edit(final JSONObject s, final Done done) {
         String type = s.optString("type");
-        if (type.equals("app") || type.equals("dir") || type.equals("shortcut")) return; // nothing to change but where it sits
+        if (type.equals("app") || type.equals("dir") || type.equals("shortcut") || type.equals("contact")) return; // nothing to change but where it sits
         if (type.equals("apps")) {
             pickApps(s, done);
             return;

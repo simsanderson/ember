@@ -155,6 +155,9 @@ public class CoreTest {
                 && Quiet.clock(0).equals("12 am") && Quiet.clock(13).equals("1 pm"), "quiet hours");
         check(Daily.line(1, 0).contains("Psalm") && Daily.line(2, 17).equals(Daily.line(2, 17 + Daily.SAYINGS.length)) && Daily.line(0, 3).isEmpty() && !Daily.line(1, -5).isEmpty(), "line of the day");
         String[] mo = Money.parse("20 USD to eur");
+        String[] sy = Money.parse("$50 to eur"), nm = Money.parse("20 dollars in pounds");
+        check(sy != null && sy[0].equals("50") && sy[1].equals("USD") && sy[2].equals("EUR") && nm != null && nm[1].equals("USD") && nm[2].equals("GBP")
+                && Money.parse("5 dollars to dollars") == null && Money.parse("5 foo to bar") == null && Money.parse("5 miles to km") == null, "currency symbols and names");
         check(mo != null && mo[0].equals("20") && mo[1].equals("USD") && mo[2].equals("EUR") && Money.parse("5 kg to lb") == null && Money.parse("5 usd to usd") == null
                 && Money.parse("1,500 jpy in gbp")[0].equals("1500") && Math.abs(Money.rate("{\"amount\":1.0,\"rates\":{\"EUR\":0.9215}}", "EUR") - 0.9215) < 1e-9 && Money.rate("{}", "EUR") == 0
                 && Money.show(20, 0.92, "EUR").equals("18.40 EUR"), "currency");

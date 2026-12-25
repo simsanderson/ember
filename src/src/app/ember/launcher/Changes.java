@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.17.1", "Currency conversion in search is now on by default and understands more ways of asking: \u201C20 usd to eur\u201D, \u201C$50 in pounds\u201D, \u201C100 euros to yen\u201D. It looks up the European Central Bank's daily rates only when you type such a question, and you can turn it off in Settings, Search."},
         {"4.17.0", "Two additions. Settings, Look, Icon style: eight ready-made icon looks that set shape and colours together, such as Round, Mono and Ember. And when file search is on, the search box shows your four newest files before you type anything (switch it off in Settings, Files)."},
         {"4.16.2", "New setting, Home screen, Glow behind icons: turn off the coloured halo behind the icons in the bubbles layout."},
         {"4.16.1", "The search box in the drawer now shows the Google icon too: tap it to search Google for what you typed. The what\u2019s new card on home is gone."},

@@ -651,7 +651,7 @@ final class DrawerView extends LinearLayout {
             });
         }
 
-        final String[] cur = repo.prefs.getBoolean("currency", false) && number == null ? Money.parse(typed) : null;
+        final String[] cur = repo.prefs.getBoolean("currency", true) && number == null ? Money.parse(typed) : null;
         if (cur != null) {
             section(extras, "Currency");
             final String head = cur[0] + " " + cur[1] + " in " + cur[2] + ":  ";

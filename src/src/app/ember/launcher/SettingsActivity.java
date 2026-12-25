@@ -775,7 +775,7 @@ public final class SettingsActivity extends Activity {
 
         toggle("Around now", "Apps you usually open at this time of day, shown when you open search", "aroundNow", true);
         toggle("Remember searches", "The last few things you searched for, shown when you open search", "recentOn", true);
-        toggle("Currency in search", "Type \u201C20 usd to eur\u201D. Asks the European Central Bank's rates (frankfurter.app) when you do", "currency", false);
+        toggle("Currency in search", "Type \u201C20 usd to eur\u201D or \u201C$50 in pounds\u201D. Asks the European Central Bank's rates (frankfurter.app) when you do", "currency", true);
         row("Web shortcuts", "Type " + SearchEngines.keys() + " then your words, such as \u201Cw tokyo\u201D. Tap to add your own",
                 prefs.getString("webShortcuts", "").isEmpty() ? null : "Yours", new Runnable() {
             public void run() {

@@ -8,14 +8,29 @@ import java.util.regex.Pattern;
 final class Money {
     private Money() { }
 
-    static final String CODES = " USD EUR GBP JPY CAD AUD NZD CHF CNY INR MXN BRL KRW SEK NOK DKK PLN CZK HUF TRY ZAR SGD HKD THB PHP IDR ILS ";
-    private static final Pattern ASK = Pattern.compile("\\s*([0-9]+(?:\\.[0-9]+)?)\\s*([a-z]{3})\\s+(?:to|in|into)\\s+([a-z]{3})\\s*");
+    static final String CODES = " USD EUR GBP JPY CAD AUD NZD CHF CNY INR MXN BRL KRW SEK NOK DKK PLN CZK HUF TRY ZAR SGD HKD THB PHP IDR ILS BGN ISK MYR RON ";
+    private static final Pattern ASK = Pattern.compile("\\s*([0-9]+(?:\\.[0-9]+)?)\\s*([a-z]{3,8})\\s+(?:to|in|into)\\s+([a-z]{3,8})\\s*");
+    private static final Pattern SYMBOL = Pattern.compile("\\s*([$\u20AC\u00A3\u00A5])\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(.*)");
+    private static final String[][] NAMES = {{"dollar", "USD"}, {"dollars", "USD"}, {"bucks", "USD"}, {"euro", "EUR"}, {"euros", "EUR"},
+        {"pound", "GBP"}, {"pounds", "GBP"}, {"quid", "GBP"}, {"yen", "JPY"}, {"franc", "CHF"}, {"francs", "CHF"}, {"yuan", "CNY"},
+        {"rupee", "INR"}, {"rupees", "INR"}, {"won", "KRW"}, {"baht", "THB"}, {"rand", "ZAR"}, {"krona", "SEK"}, {"kroner", "NOK"}, {"zloty", "PLN"}};
+
+    private static String code(String word) {
+        for (String[] n : NAMES) if (n[0].equals(word)) return n[1];
+        return word.length() == 3 ? word.toUpperCase(Locale.ROOT) : "";
+    }
 
     /** {amount, FROM, TO}, or null if this isn't asking for a currency change between two known codes. */
     static String[] parse(String typed) {
-        Matcher m = ASK.matcher(typed.toLowerCase(Locale.ROOT).replace(",", ""));
+        String q = typed.toLowerCase(Locale.ROOT).replace(",", "");
+        Matcher s = SYMBOL.matcher(q); // "$50 to eur" reads as "50 usd to eur"
+        if (s.matches()) {
+            String sym = s.group(1), cc = sym.equals("$") ? "usd" : sym.equals("\u20AC") ? "eur" : sym.equals("\u00A3") ? "gbp" : "jpy";
+            q = s.group(2) + " " + cc + " " + s.group(3);
+        }
+        Matcher m = ASK.matcher(q);
         if (!m.matches()) return null;
-        String a = m.group(2).toUpperCase(Locale.ROOT), b = m.group(3).toUpperCase(Locale.ROOT);
+        String a = code(m.group(2)), b = code(m.group(3));
         if (a.equals(b) || !CODES.contains(" " + a + " ") || !CODES.contains(" " + b + " ")) return null;
         return new String[] {m.group(1), a, b};
     }

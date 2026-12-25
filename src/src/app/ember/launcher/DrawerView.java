@@ -85,6 +85,7 @@ final class DrawerView extends LinearLayout {
         LayoutParams sp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         sp.setMargins(m, m, m, Ui.dp(c, 8));
         addView(search, sp);
+        googleOnSearch(c);
 
         switches = quickRow(c);
         addView(switches, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -1214,6 +1215,30 @@ final class DrawerView extends LinearLayout {
             search.requestFocus();
             imm().showSoftInput(search, 0);
         }
+    }
+
+    /** The Google app's icon at the right of the search box: tap it to search Google for what is typed. */
+    private void googleOnSearch(final Context c) {
+        final String google = "com.google.android.googlequicksearchbox";
+        if (c.getPackageManager().getLaunchIntentForPackage(google) == null) return;
+        try {
+            android.graphics.drawable.Drawable icon = c.getPackageManager().getApplicationIcon(google);
+            final int size = Ui.dp(c, 24);
+            icon.setBounds(0, 0, size, size);
+            search.setCompoundDrawables(null, null, icon, null);
+            search.setCompoundDrawablePadding(Ui.dp(c, 8));
+            search.setOnTouchListener(new View.OnTouchListener() {
+                public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getActionMasked() != android.view.MotionEvent.ACTION_UP
+                            || e.getX() < v.getWidth() - search.getPaddingRight() - size - Ui.dp(c, 12)) return false;
+                    String typed = search.getText().toString().trim();
+                    Intent go = typed.isEmpty() ? c.getPackageManager().getLaunchIntentForPackage(google)
+                            : new Intent(Intent.ACTION_WEB_SEARCH).setPackage(google).putExtra(android.app.SearchManager.QUERY, typed);
+                    try { c.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+                    return true;
+                }
+            });
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
     }
 
     void hideKeyboard() {

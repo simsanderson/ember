@@ -1142,7 +1142,6 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         drawer.setPadding(0, asShade ? 0 : insetTop, 0, asShade ? 0 : insetBottom);
     }
 
-    /** Search drops down over home, which stays in view behind it. */
     private static final String GOOGLE_APP = "com.google.android.googlequicksearchbox";
 
     /** The Google app's own icon at the left of the search pill: tap it to search Google, tap the rest to search your apps. */
@@ -1168,6 +1167,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
     }
 
+    /** Search drops down over home, which stays in view behind it. */
     private void openSearch() {
         drawerOpen = true;
         shade = true;
@@ -3202,12 +3202,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         if (now.isEmpty() || now.equals(seen)) return;
         repo.prefs.edit().putString("seenVersion", now).apply();
         if (seen.isEmpty() && !repo.prefs.getBoolean("setupDone", false)) return;
-        try {
-            widgets.removeCards("news");
-            widgets.addCard(new org.json.JSONObject().put("type", "news").put("text", "Ember " + now + "\n" + Changes.latest()).put("color", 0), 0);
-        } catch (org.json.JSONException e) {
-            Changes.show(this, seen);
-        }
+        widgets.removeCards("news"); // no card on home any more: what changed stays in Settings
     }
 
     /** Once a day, looks at the GitHub releases for a newer version. */

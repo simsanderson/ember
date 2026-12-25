@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** How well an app's name answers what has been typed. Pure Java so it can be tested off-device. */
 final class Match {
-    static final int NONE = -1, START = 0, INITIALS = 1, INSIDE = 2, TYPO = 3;
+    static final int NONE = -1, START = 0, INITIALS = 1, INSIDE = 2, TYPO = 3, FUZZY = 4;
 
     /** @param q already lower case */
     static int rank(String label, String q) {
@@ -15,7 +15,25 @@ final class Match {
         if (q.length() >= 4) { // shorter words are too easily one letter from something else
             for (String word : l.split("[^\\p{L}\\p{N}]+")) if (nearly(word, q)) return TYPO;
         }
-        return NONE;
+        return q.length() >= 3 && scattered(l, q) ? FUZZY : NONE;
+    }
+
+    /**
+     * The letters typed appear in order, the first at the start of a word and the rest not far apart: "ytm" finds
+     * "yt music", "wtsp" finds "whatsapp". The idea is fzf's, the fuzzy finder; this is a plain version of it.
+     */
+    static boolean scattered(String l, String q) {
+        for (int start = 0; start < l.length(); start++) {
+            if (l.charAt(start) != q.charAt(0) || start > 0 && Character.isLetterOrDigit(l.charAt(start - 1))) continue;
+            int at = start, last = start;
+            boolean all = true;
+            for (int i = 1; i < q.length() && all; i++) {
+                at = l.indexOf(q.charAt(i), at + 1);
+                if (at < 0) all = false; else last = at;
+            }
+            if (all && last - start + 1 <= q.length() * 3 + 2) return true;
+        }
+        return false;
     }
 
     /** "Google Maps" gives gm, "YouTube" gives yt. */

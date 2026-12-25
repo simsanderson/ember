@@ -59,7 +59,7 @@ final class ShortcutIndex {
         List<Hit> out = new ArrayList<Hit>();
         for (Hit h : all) {
             int r = Match.rank(h.label, q);
-            if (r != Match.NONE && r != Match.TYPO) {
+            if (r != Match.NONE && r != Match.TYPO && r != Match.FUZZY) {
                 Hit copy = new Hit();
                 copy.info = h.info;
                 copy.app = h.app;

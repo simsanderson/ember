@@ -73,6 +73,39 @@ final class Commands {
         return (t.startsWith("+") ? "+" : "") + digits;
     }
 
+    private static final Pattern EVENT = Pattern.compile(
+            "(.{2,60}?)\\s+(today|tonight|tomorrow|(?:next\\s+)?(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)\\s+(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a|p)?", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * "dinner with sam friday 7pm" or "call mum tomorrow 9:30": {title, start} to put on the calendar, or null.
+     * A time needs am or pm, or a colon, so a plain number is never taken for one.
+     */
+    static Object[] event(String typed, java.time.LocalDate today) {
+        Matcher m = EVENT.matcher(typed.trim());
+        if (!m.matches() || m.group(4) == null && m.group(5) == null) return null;
+        int hour = Integer.parseInt(m.group(3)), minute = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+        String half = m.group(5) == null ? null : m.group(5).toLowerCase(Locale.ROOT);
+        if (minute > 59) return null;
+        if (half != null) {
+            if (hour < 1 || hour > 12) return null;
+            hour = hour % 12 + (half.startsWith("p") ? 12 : 0);
+        }
+        if (hour > 23) return null;
+        String day = m.group(2).toLowerCase(Locale.ROOT).replaceFirst("^next\\s+", "");
+        java.time.LocalDate date = today;
+        if (day.equals("tomorrow")) date = today.plusDays(1);
+        else if (!day.equals("today") && !day.equals("tonight")) {
+            String[] names = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
+            for (int i = 0; i < 7; i++) {
+                if (!day.startsWith(names[i])) continue;
+                int ahead = (i + 1 - today.getDayOfWeek().getValue() + 7) % 7;
+                date = today.plusDays(ahead == 0 ? 7 : ahead);
+            }
+        }
+        String title = m.group(1).trim();
+        return new Object[] {Character.toUpperCase(title.charAt(0)) + title.substring(1), date.atTime(hour, minute)};
+    }
+
     /** True for "stopwatch" or "stop watch". */
     static boolean stopwatch(String typed) { return typed.trim().toLowerCase(Locale.ROOT).matches("(?:a\\s+)?stop\\s?watch"); }
 

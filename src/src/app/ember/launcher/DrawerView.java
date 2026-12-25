@@ -677,7 +677,23 @@ final class DrawerView extends LinearLayout {
             }.start();
         }
 
-        LinearLayout phone = group(), people = group(), files = group(), web = group();
+        final Object[] when = number == null && answer == null ? Commands.event(typed, java.time.LocalDate.now()) : null;
+        if (when != null) {
+            final java.time.LocalDateTime at = (java.time.LocalDateTime) when[1];
+            section(extras, "Calendar");
+            extra(extras, "\uFF0B  Add \u201C" + when[0] + "\u201D, " + at.format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)),
+                    new Runnable() {
+                public void run() {
+                    long begin = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+                    open(new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                            .putExtra(android.provider.CalendarContract.Events.TITLE, String.valueOf(when[0]))
+                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, begin + 3600000L));
+                }
+            });
+        }
+
+        LinearLayout phone = group(), people = group(), files = group(), web = group(), near = group();
         if (on("searchSettings")) {
             List<String[]> found = SystemSettings.search(q);
             if (!found.isEmpty()) section(phone, "Phone settings");
@@ -714,7 +730,7 @@ final class DrawerView extends LinearLayout {
             row(quick, Ui.pill(c, "Save as a note on my first screen", new OnClickListener() {
                 public void onClick(View v) { pin.note(typed); }
             }));
-            row(quick, Ui.pill(c, "Send to a to-do or notes app", new OnClickListener() {
+            row(quick, Ui.pill(c, "Share, or send to a to-do or notes app", new OnClickListener() {
                 public void onClick(View v) {
                     open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, typed), "Add to"));
@@ -722,17 +738,74 @@ final class DrawerView extends LinearLayout {
             }));
         }
 
-        final boolean contacts = repo.prefs.getBoolean("contacts", false) && c.checkSelfPermission(
-                android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        final boolean permitted = c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        final boolean contacts = repo.prefs.getBoolean("contacts", false) && permitted;
+        // A name, number or address typed that isn't a contact yet gets an Add button.
+        final String mail = Commands.email(typed);
+        final boolean nameLike = number == null && mail == null && answer == null && cur == null && shown.isEmpty() && when == null
+                && q.length() >= 3 && q.split("\\s+").length <= 4 && q.matches("\\p{L}[\\p{L} .'\\-]{1,38}");
+        final boolean askSaved = permitted && (number != null || mail != null || nameLike);
+        if (!permitted && (number != null || mail != null)) addContactRow(people, typed, number, mail); // can't tell, so offer it
+
+        if (repo.prefs.getBoolean("webSuggest", false) && on("searchWeb") && q.length() >= 3 && number == null && answer == null) {
+            final LinearLayout webGroup = web;
+            new Thread(new Runnable() {
+                public void run() {
+                    try { Thread.sleep(350); } catch (InterruptedException ignored) { }
+                    if (mine != searchNumber) return;
+                    String json = Suggest.fetch(q);
+                    final List<String> ideas = json == null ? new ArrayList<String>() : Suggest.parse(json, q, 4);
+                    post(new Runnable() {
+                        public void run() {
+                            if (mine != searchNumber) return;
+                            for (final String s : ideas) {
+                                extra(webGroup, "\u2315  " + s, new Runnable() {
+                                    public void run() { webSearchFor(s); }
+                                });
+                            }
+                        }
+                    });
+                }
+            }).start();
+        }
+        if (repo.prefs.getBoolean("places", false) && WeatherCard.allowed(c) && q.length() >= 3 && number == null && answer == null && cur == null) {
+            final LinearLayout nearGroup = near;
+            new Thread(new Runnable() {
+                public void run() {
+                    try { Thread.sleep(700); } catch (InterruptedException ignored) { }
+                    if (mine != searchNumber) return;
+                    final android.location.Location here = lastKnown(c);
+                    String ql = here == null ? null : Places.query(q, here.getLatitude(), here.getLongitude(), 8000);
+                    String json = ql == null ? null : Places.fetch(ql);
+                    final List<Places.Place> found = json == null ? new ArrayList<Places.Place>() : Places.parse(json, here.getLatitude(), here.getLongitude(), 3);
+                    post(new Runnable() {
+                        public void run() {
+                            if (mine != searchNumber || found.isEmpty()) return;
+                            section(nearGroup, "Near you");
+                            boolean miles = WeatherCard.fahrenheit(repo.prefs);
+                            for (final Places.Place p : found) {
+                                extra(nearGroup, "\u25CE  " + p.name + "  \u00B7  " + Places.far(p.meters, miles) + (p.kind.isEmpty() ? "" : "  \u00B7  " + p.kind), new Runnable() {
+                                    public void run() {
+                                        open(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + p.lat + "," + p.lon + "?q=" + p.lat + "," + p.lon + "(" + Uri.encode(p.name) + ")")));
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            }).start();
+        }
         final boolean wantFiles = repo.prefs.getBoolean("files", false) && FileSearch.allowed(c);
         final boolean wantEvents = repo.prefs.getBoolean("searchEvents", false) && Agenda.allowed(c);
         final boolean wantWiki = repo.prefs.getBoolean("wiki", false) && number == null && answer == null && q.length() >= 3;
         final boolean wantShortcuts = repo.prefs.getBoolean("searchShortcuts", true) && q.length() >= 3;
-        if (q.length() < 2 || (!contacts && !wantFiles && !wantEvents && !wantWiki && !wantShortcuts)) return;
+        if (q.length() < 2 || (!contacts && !askSaved && !wantFiles && !wantEvents && !wantWiki && !wantShortcuts)) return;
         final LinearLayout peopleGroup = people, fileGroup = files, eventGroup = group(), wikiGroup = group(), shortGroup = group();
         new Thread(new Runnable() {
             public void run() {
                 final List<String[]> found = contacts ? people(c, q) : new ArrayList<String[]>();
+                final boolean unsaved = askSaved && (number != null ? !savedNumber(c, number) : mail != null ? !savedEmail(c, mail)
+                        : found.isEmpty() && (contacts || people(c, q).isEmpty()));
                 final List<FileSearch.Found> docs = wantFiles ? FileSearch.find(c, q, 6) : new ArrayList<FileSearch.Found>();
                 final List<Agenda.Event> dates = wantEvents ? Agenda.search(c, q, 4) : new ArrayList<Agenda.Event>();
                 final List<ShortcutIndex.Hit> keys = wantShortcuts ? ShortcutIndex.find(repo, q, 4) : new ArrayList<ShortcutIndex.Hit>();
@@ -776,23 +849,9 @@ final class DrawerView extends LinearLayout {
                             });
                             row(wikiGroup, card);
                         }
+                        if (unsaved) addContactRow(peopleGroup, typed, number, mail);
                         if (!found.isEmpty()) section(peopleGroup, "Contacts");
-                        for (final String[] f : found) {
-                            extra(peopleGroup, "\u263A  " + f[0], new Runnable() {
-                                public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
-                            });
-                            if (f[2] == null) continue;
-                            LinearLayout reach = new LinearLayout(c);
-                            reach.addView(Ui.pill(c, "Call", new OnClickListener() {
-                                public void onClick(View v) { open(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", f[2], null))); }
-                            }));
-                            View gap = new View(c);
-                            reach.addView(gap, new LinearLayout.LayoutParams(Ui.dp(c, 8), 1));
-                            reach.addView(Ui.pill(c, "Text", new OnClickListener() {
-                                public void onClick(View v) { open(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", f[2], null))); }
-                            }));
-                            peopleGroup.addView(reach);
-                        }
+                        for (final String[] f : found) contactRow(peopleGroup, f);
                         if (!docs.isEmpty()) section(fileGroup, "Files");
                         for (final FileSearch.Found d : docs) {
                             extra(fileGroup, "\u25A4  " + d.name, new Runnable() {
@@ -871,6 +930,90 @@ final class DrawerView extends LinearLayout {
                 public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))); }
             });
         }
+    }
+
+    /** A contact on one line: the name, and Call and Text at the right. */
+    private void contactRow(LinearLayout into, final String[] f) {
+        final Context c = getContext();
+        if (firstExtra == null) firstExtra = new Runnable() {
+            public void run() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
+        };
+        LinearLayout line = new LinearLayout(c);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = Ui.pill(c, "\u263A  " + f[0], new OnClickListener() {
+            public void onClick(View v) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(f[1]))); }
+        });
+        name.setGravity(Gravity.CENTER_VERTICAL);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        line.addView(name, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        if (f[2] != null) {
+            String[] labels = {"Call", "Text"};
+            for (int i = 0; i < 2; i++) {
+                final boolean call = i == 0;
+                TextView b = Ui.pill(c, labels[i], new OnClickListener() {
+                    public void onClick(View v) {
+                        open(call ? new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", f[2], null))
+                                : new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", f[2], null)));
+                    }
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
+                p.setMargins(Ui.dp(c, 6), 0, 0, 0);
+                line.addView(b, p);
+            }
+        }
+        LayoutParams p = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        p.setMargins(Ui.dp(c, 16), Ui.dp(c, 3), Ui.dp(c, 16), Ui.dp(c, 3));
+        into.addView(line, p);
+    }
+
+    /** An Add button for something typed that isn't in the contacts: it opens the phone's new-contact page filled in. */
+    private void addContactRow(LinearLayout into, final String typed, final String number, final String mail) {
+        section(into, "Not in your contacts");
+        final String t = typed.trim();
+        extra(into, "\uFF0B  Add \u201C" + t + "\u201D to contacts", new Runnable() {
+            public void run() {
+                Intent add = new Intent(Intent.ACTION_INSERT, android.provider.ContactsContract.Contacts.CONTENT_URI);
+                if (number != null) add.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number);
+                else if (mail != null) add.putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, mail);
+                else add.putExtra(android.provider.ContactsContract.Intents.Insert.NAME, t);
+                open(add);
+            }
+        });
+    }
+
+    private static boolean savedNumber(Context c, String number) {
+        try (android.database.Cursor r = c.getContentResolver().query(Uri.withAppendedPath(
+                android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)), new String[] {"_id"}, null, null, null)) {
+            return r != null && r.moveToFirst();
+        } catch (RuntimeException e) {
+            return true; // can't tell, so don't nag
+        }
+    }
+
+    private static boolean savedEmail(Context c, String mail) {
+        try (android.database.Cursor r = c.getContentResolver().query(Uri.withAppendedPath(
+                android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_LOOKUP_URI, Uri.encode(mail)), new String[] {"_id"}, null, null, null)) {
+            return r != null && r.moveToFirst();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** The newest place the phone knows it was, or null. */
+    private static android.location.Location lastKnown(Context c) {
+        android.location.LocationManager lm = (android.location.LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        android.location.Location best = null;
+        if (lm == null) return null;
+        for (String p : lm.getProviders(true)) {
+            try {
+                android.location.Location l = lm.getLastKnownLocation(p);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            } catch (SecurityException e) {
+                return null;
+            }
+        }
+        return best;
     }
 
     private static String numberOf(Context c, String contactId) {
@@ -1193,8 +1336,9 @@ final class DrawerView extends LinearLayout {
         }
     }
 
-    private void webSearch() {
-        String q = search.getText().toString().trim();
+    private void webSearch() { webSearchFor(search.getText().toString().trim()); }
+
+    private void webSearchFor(String q) {
         String url = SearchEngines.url(repo.prefs.getInt("engine", 0), repo.prefs.getString("engineUrl", ""), q);
         try {
             // The phone's own search only fills its box and waits for another tap, so go straight to the results.

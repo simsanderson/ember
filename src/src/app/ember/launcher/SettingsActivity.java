@@ -778,6 +778,8 @@ public final class SettingsActivity extends Activity {
         toggle("Phone settings", "Wi-Fi, Bluetooth, display and so on", "searchSettings", true);
         permission("Calendar events", "Finds event titles in the next three months. Read on this phone only", "searchEvents", android.Manifest.permission.READ_CALENDAR);
         toggle("App shortcuts", "Things apps offer, such as Compose or New event, found by the words you type", "searchShortcuts", true);
+        toggle("Web suggestions as you type", "Search ideas under what you type. Sends the words to duckduckgo.com", "webSuggest", false);
+        permission("Places near me", "Shops and places whose names fit. Sends the words you type, and where you are to about a kilometre, to OpenStreetMap's Overpass service", "places", android.Manifest.permission.ACCESS_COARSE_LOCATION);
         toggle("Wikipedia answers", "A short summary under your search. Sends the words you type to wikipedia.org", "wiki", false);
         permission("Contacts", "Read on this phone only", "contacts", android.Manifest.permission.READ_CONTACTS);
         filesRow();
@@ -1169,9 +1171,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private static final String[] ACTIONS = {"shade", "quick", "search", "drawer", "alarms", "calendar", "settings", "digest", "goal", "week",
-        "flashlight", "lock", "panel", "profile", "edit", "recent", "none"};
+        "flashlight", "lock", "panel", "profile", "edit", "recent", "assistant", "camera", "none"};
     private static final String[] ACTION_NAMES = {"Notifications", "Quick settings", "Search", "All apps", "Alarms", "Calendar", "Ember settings",
-        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Recent apps", "Nothing"};
+        "Notification digest", "Screen-time goal", "Your week", "Flashlight", "Lock the screen", "Quick apps panel", "Switch look or profile", "Ember's menu", "Recent apps", "Phone's assistant", "Camera", "Nothing"};
 
     /** Which screens are on show: tick the ones to keep. Home always stays. */
     private void screensShown() {

@@ -1869,6 +1869,9 @@ public final class MainActivity extends Activity implements ClusterView.Listener
         else if (action.equals("recent")) recentPanel();
         else if (action.equals("profile")) switchProfile();
         else if (action.equals("drawer")) openDrawer(true);
+        else if (action.equals("assistant")) {
+            try { start(new Intent(Intent.ACTION_ASSIST)); } catch (RuntimeException e) { start(new Intent(Intent.ACTION_VOICE_COMMAND)); }
+        } else if (action.equals("camera")) start(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
         else if (action.equals("settings")) settings();
         else if (action.equals("digest")) DigestSheet.show(this, repo);
         else if (action.equals("goal")) GoalSheet.show(this, repo);

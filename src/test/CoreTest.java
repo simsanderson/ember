@@ -171,6 +171,22 @@ public class CoreTest {
         java.util.List<Slots.Slot> full = new java.util.ArrayList<Slots.Slot>();
         for (int i = 0; i < 6; i++) full.add(new Slots.Slot("k" + i, i % 3, i / 3));
         check(!Slots.reflow(full, "new", 0, 0, 3, 2) && full.size() == 6 && Slots.at(full, 0, 0).key.equals("k0"), "a full page is left alone");
+        check(Match.rank("YT Music", "ytm") == Match.FUZZY && Match.rank("WhatsApp", "wtsp") == Match.FUZZY
+                && Match.rank("Calendar", "xyz") == Match.NONE && Match.rank("Calculator", "cxz") == Match.NONE && Match.rank("Maps", "ma") == Match.START
+                && Match.rank("YT Music", "tm") == Match.NONE, "fuzzy matching finds scattered letters, not stray ones");
+        Object[] ev = Commands.event("Dinner with Sam friday 7pm", java.time.LocalDate.of(2026, 12, 25)); // a Friday
+        Object[] ev2 = Commands.event("call mum tomorrow 9:30", java.time.LocalDate.of(2026, 12, 25));
+        check(ev != null && ev[0].equals("Dinner with Sam") && ev[1].equals(java.time.LocalDateTime.of(2027, 1, 1, 19, 0))
+                && ev2 != null && ev2[1].equals(java.time.LocalDateTime.of(2026, 12, 26, 9, 30))
+                && Commands.event("meet friday 7", java.time.LocalDate.of(2026, 12, 25)) == null && Commands.event("weather tomorrow", java.time.LocalDate.of(2026, 12, 25)) == null, "typed events");
+        check(Suggest.parse("[\"rain\",[\"rain today\",\"rain radar\",\"rain\"]]", "rain", 5).size() == 2
+                && Suggest.parse("nonsense", "x", 5).isEmpty(), "suggestions are read");
+        String ql = Places.query("Joe's Cafe", 30.2672, -97.7431, 8000);
+        check(ql != null && ql.contains("30.27,-97.74") && ql.contains("Joe.s Cafe") && Places.query("a;b", 1, 1, 1) == null && Places.query("ab", 1, 1, 1) == null, "places query is safe");
+        java.util.List<Places.Place> nearby = Places.parse("{\"elements\":[{\"type\":\"node\",\"lat\":30.30,\"lon\":-97.74,\"tags\":{\"name\":\"Far\",\"amenity\":\"cafe\"}},"
+                + "{\"type\":\"way\",\"center\":{\"lat\":30.268,\"lon\":-97.743},\"tags\":{\"name\":\"Near\",\"shop\":\"books\"}}]}", 30.2672, -97.7431, 5);
+        check(nearby.size() == 2 && nearby.get(0).name.equals("Near") && nearby.get(0).meters < 200 && Places.far(350, false).equals("350 m") && Places.far(1200, false).equals("1.2 km")
+                && Places.far(1609, true).equals("1.0 mi"), "places are read and sorted by distance");
         java.util.List<Grid.Box> pair = new java.util.ArrayList<Grid.Box>();
         pair.add(new Grid.Box(0, 10, 4, 6)); // a full-width widget lower down
         Grid.Box lifted = new Grid.Box(0, 11, 4, 5); // the one from the top, dropped on it

@@ -2094,6 +2094,22 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
             int level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             dockInfo.setText((level > 0 ? level + "%" : "Battery") + "\n" + (bm.isCharging() ? "Charging" : "On battery"));
+        } else if (kind == 4) {
+            if (!WeatherCard.allowed(this)) {
+                dockInfo.setText("Weather\ntap to allow");
+                return;
+            }
+            Forecast f = WeatherCard.forecast(repo.prefs);
+            dockInfo.setText(f == null ? "Weather\ngetting it\u2026" : f.temp + "\u00B0 " + Weather.symbol(f.code, f.day) + "\n" + Weather.words(f.code));
+            WeatherCard.refresh(this, repo.prefs);
+            main.postDelayed(new Runnable() { // the new forecast arrives a moment later
+                public void run() {
+                    Forecast g = WeatherCard.forecast(repo.prefs);
+                    if (g != null && dockInfo != null && repo.prefs.getInt("dockInfo", 0) == 4 && !isDestroyed()) {
+                        dockInfo.setText(g.temp + "\u00B0 " + Weather.symbol(g.code, g.day) + "\n" + Weather.words(g.code));
+                    }
+                }
+            }, 6000);
         } else {
             dockInfo.setText(dockEvent.isEmpty() ? (Agenda.allowed(this) ? "No events\nsoon" : "Calendar\nnot allowed") : dockEvent);
             if (!Agenda.allowed(this)) return;
@@ -2140,6 +2156,10 @@ public final class MainActivity extends Activity implements ClusterView.Listener
                     try {
                         if (infoKind == 1) start(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS));
                         else if (infoKind == 2) start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+                        else if (infoKind == 4) {
+                            if (WeatherCard.allowed(MainActivity.this)) start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=weather")));
+                            else requestPermissions(new String[] {android.Manifest.permission.ACCESS_COARSE_LOCATION}, WeatherCard.REQ_LOCATION);
+                        }
                         else start(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time")));
                     } catch (RuntimeException ignored) { }
                 }
@@ -3436,6 +3456,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         if (request == WeatherCard.REQ_LOCATION) {
+            updateDockInfo();
             widgets.render();
             WeatherCard.refresh(this, repo.prefs);
         }

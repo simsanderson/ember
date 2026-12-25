@@ -463,7 +463,7 @@ public final class SettingsActivity extends Activity {
         toggle("Live calendar and clock icons", "The calendar shows today's date and the clock shows the time", "liveIcons", true);
         cycle("Folder cover", "folderCover", 0, FolderIcon.COVERS, new int[] {0, 1, 2, 3});
         cycle("Folders open as", "folderOpen", 0, new String[] {"A card by the icon", "The whole screen"}, new int[] {0, 1});
-        cycle("Dock widget", "dockInfo", 0, new String[] {"None", "Time and date", "Battery", "Next event"}, new int[] {0, 1, 2, 3});
+        cycle("Dock widget", "dockInfo", 0, new String[] {"None", "Time and date", "Battery", "Next event", "Weather here"}, new int[] {0, 1, 2, 3, 4});
         cycle("Dock style", "dockStyle", 0, new String[] {"Frosted glass", "No background", "Solid"}, new int[] {0, 1, 2});
         cycle("Dock corners", "dockCorners", 2, new String[] {"Square", "Soft", "Round"}, new int[] {0, 1, 2});
         cycle("Dock", "dockMode", 0, new String[] {"Always there", "Hidden until I swipe up from the bottom", "A taskbar when unfolded"}, new int[] {0, 1, 2});

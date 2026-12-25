@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.19.3", "Moving widgets, refined: a widget you drag only gives way in the direction you are moving it, and if there is no free place it pushes the others as before. Replaces 4.19.2, which could snap a widget back to where it started."},
         {"4.19.2", "Moving widgets: the one you are dragging now gives way to the one it lands on, instead of pushing the others down the page. Drop a widget just under another and it sits right under it."},
         {"4.19.1", "Fold starter layout moved to the top of Settings, Home screen, Folding phone, where it is easy to find."},
         {"4.19.0", "Several additions. Shortcuts that apps ask to put on home, such as a website installed from Chrome, now appear as tiles on your first screen. Settings, Folding phone, Fold starter layout: a ready-made home for the open phone with two pages side by side, a taskbar and a first screen of weather, digest, focus timer and battery, kept apart from the folded home. Hold an apps-only screen for Icons across, to give that screen its own number of columns. Gestures has Shake the phone. Dock widget has Sunrise and sunset. In search, type stopwatch for a stopwatch with laps, or qr to open the camera for a QR code."},

@@ -164,9 +164,9 @@ public class CoreTest {
         java.util.List<Grid.Box> room = new java.util.ArrayList<Grid.Box>();
         room.add(new Grid.Box(0, 0, 4, 13)); // a tall full-width widget at the top
         Grid.Box under = new Grid.Box(0, 10, 4, 10); // dropped partly on top of it
-        Grid.yield(room, under);
+        Grid.yield(room, under, 25);
         Grid.Box clear = new Grid.Box(0, 20, 4, 10);
-        Grid.yield(room, clear);
+        Grid.yield(room, clear, 25);
         check(under.row == 13 && clear.row == 20 && room.get(0).row == 0, "a dragged widget gives way instead of shoving");
         Shake sh = new Shake();
         boolean shook = false;

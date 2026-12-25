@@ -80,7 +80,7 @@ final class Shelf extends ViewGroup {
                 if (f != dragged && f.getVisibility() != GONE) others.add(new Grid.Box(f.col, f.row, f.cols, rows(f.height)));
             }
             Grid.Box mine = new Grid.Box(dragged.col, dragged.row, dragged.cols, rows(dragged.height));
-            Grid.yield(others, mine);
+            Grid.yield(others, mine, before.get(order.indexOf(dragged))[0]);
             dragged.row = mine.row;
         }
         settle(dragged);

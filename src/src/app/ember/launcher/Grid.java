@@ -21,14 +21,14 @@ final class Grid {
      * The widget being dragged gives way instead of shoving the others: if it lands on something it moves to the
      * nearest free row in its column, just above or just below. The others keep their places.
      */
-    static void yield(List<Box> others, Box d) {
+    static void yield(List<Box> others, Box d, int from) {
         if (!hitsAny(others, d)) return;
-        int best = -1;
+        int best = -1, want = d.row;
         for (Box o : others) {
             if (o.row < 0) continue;
             for (int r : new int[] {o.row + o.rows, o.row - d.rows}) {
-                if (r < 0 || hitsAny(others, new Box(d.col, r, d.cols, d.rows))) continue;
-                if (best < 0 || Math.abs(r - d.row) < Math.abs(best - d.row)) best = r;
+                if (r < 0 || (want >= from ? r <= from : r >= from) || hitsAny(others, new Box(d.col, r, d.cols, d.rows))) continue; // only the way it is travelling
+                if (best < 0 || Math.abs(r - want) < Math.abs(best - want)) best = r;
             }
         }
         if (best >= 0) d.row = best;

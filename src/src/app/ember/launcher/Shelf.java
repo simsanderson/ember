@@ -111,7 +111,16 @@ final class Shelf extends ViewGroup {
                 if (f.getMeasuredHeight() != h && place) f.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
             }
-            if (place) f.layout(x, y, x + w, y + h);
+            if (place) {
+                int was = f.getTop(), wasLeft = f.getLeft();
+                boolean seen = f.getWidth() > 0 && f != dragged && dragged != null;
+                f.layout(x, y, x + w, y + h);
+                if (seen && (was != y || wasLeft != x)) { // the others slide to their new places rather than jumping
+                    f.setTranslationY(was - y);
+                    f.setTranslationX(wasLeft - x);
+                    f.animate().translationX(0).translationY(0).setDuration(Ui.ms(160)).start();
+                }
+            }
             else f.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
             bottom = Math.max(bottom, y + h + gap);
         }

@@ -23,6 +23,7 @@ final class WidgetFrame extends FrameLayout {
     }
 
     final int id;
+    int wantCol = -1, wantRow = -1; // the cell under the finger while dragging; the widget itself may sit elsewhere
     int height, cols, col, row; // height in dp; position and width on the four-column grid
     final boolean editable;
     private final Host host;
@@ -140,6 +141,8 @@ final class WidgetFrame extends FrameLayout {
 
     private void begin(int what) {
         mode = what;
+        wantCol = col;
+        wantRow = row;
         wiggle(false);
         Ui.tick(this, 1);
         getParent().requestDisallowInterceptTouchEvent(true);
@@ -181,7 +184,9 @@ final class WidgetFrame extends FrameLayout {
         float top = startTop + rawY - startRawY + (s == null ? 0 : s.getScrollY() - startScroll);
         int toCol = Math.max(0, Math.min(Grid.COLUMNS - cols, Math.round((left - shelf.getPaddingLeft()) / across)));
         int toRow = Math.max(0, Math.round((top - shelf.getPaddingTop()) / (Shelf.ROW_DP * d)));
-        if (toCol != col || toRow != row) {
+        if (toCol != wantCol || toRow != wantRow) { // only when the finger enters a different cell
+            wantCol = toCol;
+            wantRow = toRow;
             col = toCol;
             row = toRow;
             shelf.preview();

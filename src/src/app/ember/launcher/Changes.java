@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.19.4", "Smoother widget dragging: the page only rearranges when your finger moves into a different cell, instead of on every touch, and the other widgets slide to their new places rather than jumping."},
         {"4.19.3", "Moving widgets, refined: a widget you drag only gives way in the direction you are moving it, and if there is no free place it pushes the others as before. Replaces 4.19.2, which could snap a widget back to where it started."},
         {"4.19.2", "Moving widgets: the one you are dragging now gives way to the one it lands on, instead of pushing the others down the page. Drop a widget just under another and it sits right under it."},
         {"4.19.1", "Fold starter layout moved to the top of Settings, Home screen, Folding phone, where it is easy to find."},

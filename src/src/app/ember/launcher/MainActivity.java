@@ -460,7 +460,7 @@ public final class MainActivity extends Activity implements ClusterView.Listener
             page.addView(s);
             android.widget.FrameLayout area = new android.widget.FrameLayout(this);
             area.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            TextView hint = Ui.text(this, "This screen is empty.\nHold any empty space to add a widget.", 14, Ui.DIM);
+            TextView hint = Ui.text(this, "", 14, Ui.DIM); // an empty screen explains itself
             hint.setGravity(Gravity.CENTER);
             hint.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
             area.addView(hint, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));

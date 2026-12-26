@@ -140,6 +140,9 @@ final class WeatherCard extends LinearLayout {
             }
             body.addView(pages[i], new FrameLayout.LayoutParams(-1, -1));
         }
+        int ahead = 0;
+        if (f != null) for (Forecast.Day d : f.days) if (!d.date.isBefore(LocalDate.now())) ahead++;
+        tabs[2].setText(ahead > 0 ? ahead + " days" : TABS[2]); // the National Weather Service looks about a week ahead
         for (int i = 0; i < 3; i++) tabs[i].setAlpha(i == shown ? 1 : 0.45f);
         place();
     }
@@ -212,7 +215,7 @@ final class WeatherCard extends LinearLayout {
         }
         col.addView(Ui.text(a, "Wind " + f.wind + (fahrenheit(prefs) ? " mph" : " km/h") + "   Humidity " + f.humidity + "%", 13, Ui.DIM));
         col.addView(Ui.text(a, "Updated " + DateFormat.getTimeFormat(a).format(new Date(prefs.getLong("wxTime", 0)))
-                + "  \u00B7  Open-Meteo.com", 11, Ui.DIM));
+                + "  \u00B7  " + prefs.getString("wxSource", "Open-Meteo.com"), 11, Ui.DIM));
         col.setOnClickListener(new OnClickListener() {
             public void onClick(View v) { update(); }
         });
@@ -367,15 +370,26 @@ final class WeatherCard extends LinearLayout {
         final boolean f = fahrenheit(prefs);
         new Thread(new Runnable() {
             public void run() {
-                String json = null, name = null;
-                try {
-                    json = Forecast.download(Forecast.url(lat, lon, f));
-                    Forecast.parse(json);
-                } catch (Exception e) {
-                    json = null;
+                String json = null, name = null, source = "Open-Meteo.com";
+                if (prefs.getInt("wxProvider", 0) == 0 && Nws.covers(lat, lon)) { // in the US, the National Weather Service first
+                    try {
+                        json = Nws.fetch(lat, lon, f);
+                        Forecast.parse(json);
+                        source = "National Weather Service";
+                    } catch (Exception e) {
+                        json = null;
+                    }
+                }
+                if (json == null) {
+                    try {
+                        json = Forecast.download(Forecast.url(lat, lon, f));
+                        Forecast.parse(json);
+                    } catch (Exception e) {
+                        json = null;
+                    }
                 }
                 if (json != null) {
-                    prefs.edit().putString("wxJson", json).putLong("wxTime", System.currentTimeMillis()).remove("wxError").apply();
+                    prefs.edit().putString("wxJson", json).putString("wxSource", source).putLong("wxTime", System.currentTimeMillis()).remove("wxError").apply();
                     a.runOnUiThread(new Runnable() {
                         public void run() { everywhere(); }
                     });

@@ -89,6 +89,40 @@ public class RenderTest {
     @Test @Config(sdk = 34, qualifiers = "w393dp-h851dp-xxhdpi")
     public void tour() throws Exception { run(""); }
 
+    @Test @Config(sdk = 34)
+    public void nationalWeather() throws Exception {
+        org.json.JSONObject hourly = new org.json.JSONObject("{properties:{periods:["
+                + "{startTime:'2026-12-26T16:00:00-05:00',temperature:52,probabilityOfPrecipitation:{value:null},windSpeed:'10 mph',relativeHumidity:{value:35},shortForecast:'Sunny',isDaytime:true},"
+                + "{startTime:'2026-12-26T17:00:00-05:00',temperature:48,probabilityOfPrecipitation:{value:60},windSpeed:'5 to 10 mph',relativeHumidity:{value:40},shortForecast:'Chance Rain Showers',isDaytime:false}]}}");
+        org.json.JSONObject daily = new org.json.JSONObject("{properties:{periods:["
+                + "{startTime:'2026-12-26T16:00:00-05:00',temperature:53,probabilityOfPrecipitation:{value:10},shortForecast:'Sunny',isDaytime:true},"
+                + "{startTime:'2026-12-26T18:00:00-05:00',temperature:31,probabilityOfPrecipitation:{value:60},shortForecast:'Rain Showers Likely',isDaytime:false},"
+                + "{startTime:'2026-12-27T06:00:00-05:00',temperature:45,probabilityOfPrecipitation:{value:null},shortForecast:'Mostly Cloudy',isDaytime:true}]}}");
+        Forecast f = Forecast.parse(Nws.convert(hourly, daily, null, 40.0, -83.0, true).toString());
+        assertEquals(52, f.temp);
+        assertEquals(35, f.humidity);
+        assertEquals(10, f.wind);
+        assertEquals(0, f.code);
+        assertEquals(2, f.hours.size());
+        assertEquals(3, f.hours.get(1).code); // a chance of showers is not rain falling
+        assertEquals(60, f.hours.get(1).rain);
+        assertEquals(2, f.days.size());
+        assertEquals(53, f.days.get(0).high);
+        assertEquals(31, f.days.get(0).low);
+        assertEquals(60, f.days.get(0).rain);
+        assertNotNull(f.days.get(0).rise);
+        assertEquals(45, f.days.get(1).high); // a day with no night yet uses its one reading for both
+        assertEquals(45, f.days.get(1).low);
+        assertTrue(Nws.covers(39.96, -83.0) && !Nws.covers(51.5, -0.12));
+
+        // A fresh station reading replaces the forecast's guess for now, and is converted when Celsius is wanted.
+        org.json.JSONObject seen = new org.json.JSONObject("{temperature:{value:10},relativeHumidity:{value:50},windSpeed:{value:16},textDescription:'Light Rain'}");
+        Forecast c = Forecast.parse(Nws.convert(hourly, daily, seen, 40.0, -83.0, false).toString());
+        assertEquals(10, c.temp);
+        assertEquals(61, c.code);
+        assertEquals(16, c.wind);
+    }
+
     @Test @Config(sdk = 26, qualifiers = "w320dp-h533dp-xhdpi")
     public void smallOldPhone() throws Exception { run("small-"); }
 

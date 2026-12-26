@@ -12,6 +12,7 @@ final class Changes {
 
     /** Newest first. */
     static final String[][] LOG = {
+        {"4.24.0", "Weather now comes from the US National Weather Service when you are in the US: the official forecast, and the latest reading from the nearest weather station for the temperature right now, with wind chill and heat index for Feels like. Sunrise and sunset are worked out on the phone. The days tab shows the week the service covers. Outside the US, or if the service is down, Open-Meteo is used as before. Settings, Weather data, can switch to Open-Meteo only."},
         {"4.23.5", "Search no longer jumps around as you type. The list used to be cleared on every letter and then filled in again as contacts, shortcuts and files were found. Now the new list is put together first and swapped in once, so what you were looking at stays put until the next one is ready."},
         {"4.23.4", "Widget sizes no longer get reset. Home used to shrink a widget it thought was too tall for the screen, for example after coming back from an app or folding the phone, and kept the smaller size. Now only you resize a widget."},
         {"4.23.3", "The dock widget now has the same rounded shape and spacing as the All apps button, and a little more room. New switch in Settings, Dock: All apps button on the left, which swaps sides with the widget."},

@@ -112,6 +112,8 @@ final class Forecast {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent", "Ember launcher (Android)"); // the National Weather Service asks for one
+        c.setRequestProperty("Accept", "application/geo+json, application/json");
         try {
             if (c.getResponseCode() != 200) throw new IOException("Weather service said " + c.getResponseCode());
             try (InputStream in = c.getInputStream()) {

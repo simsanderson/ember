@@ -9,7 +9,7 @@ music bar), calendar events, contacts, file names, folders, notes, settings and 
 ## Leaves your phone, only for features you turn on or use
 | Feature | What is sent | To whom |
 |---|---|---|
-| Weather and rain warning | Your location, rounded to about 1 km | open-meteo.com, and your phone's geocoding service for the town name |
+| Weather and rain warning | Your location, rounded to about 1 km | the US National Weather Service (api.weather.gov) in the US, otherwise open-meteo.com; and your phone's geocoding service for the town name |
 | Picture backgrounds | An ordinary download request (your IP address, and the search words for a museum source). With "Get the next one ahead" on, the following picture is downloaded in advance | GitHub, the Art Institute of Chicago or The Met, whichever sources you tick |
 | Update check | An ordinary request to GitHub about once a day (your IP address and the repository name), unless turned off in Settings. Nothing is installed without your confirmation | GitHub |
 | AI folder sorting | App names and package ids | OpenRouter and the model you choose, using your key |

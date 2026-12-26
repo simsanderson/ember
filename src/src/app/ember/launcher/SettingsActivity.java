@@ -703,15 +703,23 @@ public final class SettingsActivity extends Activity {
             public void run() { people(); }
         });
         final boolean ember = hasWeatherCard();
-        row("Weather card", "Now, hourly and 10 days for where you are. Sends a rounded position to Open-Meteo.com",
+        row("Weather card", "Now, hourly and the days ahead for where you are. Sends a rounded position to the National Weather Service (US) or Open-Meteo.com",
                 ember ? "On" : "Off", new Runnable() {
             public void run() {
                 prefs.edit().putString("cardAsk", ember ? "off" : "on").apply();
                 finish();
             }
         });
-        toggle("Rain warning under the clock", WeatherCard.allowed(this) ? "When rain is likely in the next 12 hours. Uses Open-Meteo.com"
+        toggle("Rain warning under the clock", WeatherCard.allowed(this) ? "When rain is likely in the next 12 hours"
                 : "Turn on the Weather card first, so Ember may use your location", "rainWarn", true);
+        final boolean own = prefs.getInt("wxProvider", 0) == 1;
+        row("Weather data", "In the US the National Weather Service, which is free and official; elsewhere Open-Meteo.com", own ? "Open-Meteo only" : "Automatic", new Runnable() {
+            public void run() {
+                prefs.edit().putInt("wxProvider", own ? 0 : 1).remove("wxJson").remove("wxTime").apply();
+                restored = true;
+                draw();
+            }
+        });
         final boolean f = WeatherCard.fahrenheit(prefs);
         row("Temperature", null, f ? "\u00B0F" : "\u00B0C", new Runnable() {
             public void run() {
@@ -1541,7 +1549,7 @@ public final class SettingsActivity extends Activity {
                         + "Stays on your phone: app usage, notification senders, what's playing, calendar, contacts, file names, "
                         + "folders and notes. Crash reports and logs are sent only as described in Help and privacy.\n\n"
                         + "Leaves your phone only for features you use:\n"
-                        + "\u2022 Weather: your location rounded to about 1 km, to open-meteo.com and your phone's geocoder\n"
+                        + "\u2022 Weather: your location rounded to about 1 km, to the US National Weather Service (or open-meteo.com outside the US) and your phone's geocoder\n"
                         + "\u2022 Picture backgrounds: a download from GitHub or a museum, whichever sources you tick\n"
                         + "\u2022 AI sorting: app names and package ids, to OpenRouter and the model you choose\n"
                         + "\u2022 Web search: what you typed, to your search engine\n\n"

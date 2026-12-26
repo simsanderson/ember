@@ -5,6 +5,11 @@ import java.util.*;
 public class CoreTest {
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); System.out.println("ok  " + what); }
 
+    private static boolean near(String clock, int minutes) {
+        int m = Integer.parseInt(clock.substring(0, 2)) * 60 + Integer.parseInt(clock.substring(3));
+        return Math.abs(m - minutes) <= 3;
+    }
+
     public static void main(String[] args) {
         long now = 100 * Ranker.DAY;
         List<Ranker.Event> e = new ArrayList<Ranker.Event>();
@@ -373,6 +378,15 @@ public class CoreTest {
         check(Museums.url("museum:louvre:x", 1) == null && Museums.url(Museums.MET + "<x>", 1) == null, "unknown museums and odd words refused");
         check(Museums.clean("Met: Water Lilies").equals("museum:met:water lilies") && Museums.clean("artic sunflowers").equals("museum:artic:sunflowers") && Museums.clean("owner/repo") == null, "typed museum searches");
         check(Museums.articImage("ef96e79b-f481-8114-0804-4bd39c101983").endsWith("/full/1686,/0/default.jpg") && Museums.articImage("../x") == null && Museums.metObject("436535") != null && Museums.metObject("1/../2") == null, "picture addresses are built only from clean ids");
+        check(Sky.code("Mostly Cloudy") == 3 && Sky.code("Partly Sunny") == 2 && Sky.code("Mostly Sunny") == 1 && Sky.code("Sunny") == 0 && Sky.code("Clear") == 0
+                && Sky.code("Rain Showers Likely") == 81 && Sky.code("Light Rain") == 61 && Sky.code("Chance Snow Showers") == 85 && Sky.code("Snow") == 73
+                && Sky.code("Slight Chance Thunderstorms") == 95 && Sky.code("Patchy Fog") == 45 && Sky.code("Freezing Rain") == 67 && Sky.code("Drizzle") == 53
+                && Sky.hour("Chance Rain Showers") == 3 && Sky.hour("Rain") == 63 && Sky.hour("Sunny") == 0, "forecast words become weather codes");
+        check(Sky.wind("10 mph") == 10 && Sky.wind("5 to 15 mph") == 15 && Sky.wind("Calm") == 0 && Sky.wind(null) == 0 && Sky.wind("16 km/h") == 16, "wind is read from the words");
+        check(Sky.feels(20, 15, 50) == 6 && Sky.feels(60, 10, 50) == 60 && Math.abs(Sky.feels(90, 0, 70) - 105) <= 1 && Sky.feels(85, 0, 10) <= 85, "wind chill and heat index");
+        String[] nyc = Sky.sun(40.7128, -74.0060, java.time.LocalDate.of(2026, 12, 21), -300), nyc2 = Sky.sun(40.7128, -74.0060, java.time.LocalDate.of(2026, 6, 21), -240);
+        check(near(nyc[0], 7 * 60 + 17) && near(nyc[1], 16 * 60 + 32) && near(nyc2[0], 5 * 60 + 25) && near(nyc2[1], 20 * 60 + 31)
+                && Sky.sun(80, 0, java.time.LocalDate.of(2026, 6, 21), 0) == null, "sunrise and sunset");
         check(Museums.trusted("https://images.metmuseum.org/CRDImages/a.jpg") && !Museums.trusted("https://images.metmuseum.org.evil.example/a.jpg"), "only the museums' own hosts");
     }
 }
